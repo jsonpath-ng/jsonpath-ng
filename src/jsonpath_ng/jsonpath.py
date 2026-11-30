@@ -535,14 +535,7 @@ class Descendants(JSONPath):
         #
         # This walks the data directly instead of delegating to that equivalence.
 
-        # Get all left matches into a list.
-        # Some `find()` implementations (e.g. `Filter`, `SortedThis`)
-        # return a bare datum instead of a list, so this is typed as `Any`.
-        left_matches: typing.Any = self.left.find(datum)
-
-        # TODO: Remove this condition once all `find()` methods return lists.
-        if not isinstance(left_matches, list):
-            left_matches = [left_matches]
+        left_matches = self.left.find(datum)
 
         # Walk the data depth-first and in pre-order using an explicit stack.
         # The next datum to visit is at the end of the list (which is cheap to pop),
@@ -581,14 +574,7 @@ class Descendants(JSONPath):
     def _update_with_root(
         self, data: typing.Any, val: typing.Any, root: typing.Any
     ) -> typing.Any:
-        # Get all left matches into a list.
-        # Some `find()` implementations (e.g. `Filter`, `SortedThis`)
-        # return a bare datum instead of a list, so this is typed as `Any`.
-        left_matches: typing.Any = self.left.find(data)
-
-        # TODO: Remove this condition once all `find()` methods return lists.
-        if not isinstance(left_matches, list):
-            left_matches = [left_matches]
+        left_matches = self.left.find(data)
 
         # Walk the data depth-first and in pre-order using an explicit stack.
         # Children are pushed in reverse to be visited in their natural order.
@@ -614,14 +600,7 @@ class Descendants(JSONPath):
     def _filter_with_root(
         self, fn: FilterFunction, data: typing.Any, root: typing.Any
     ) -> typing.Any:
-        # Get all left matches into a list.
-        # Some `find()` implementations (e.g. `Filter`, `SortedThis`)
-        # return a bare datum instead of a list, so this is typed as `Any`.
-        left_matches: typing.Any = self.left.find(data)
-
-        # TODO: Remove this condition once all `find()` methods return lists.
-        if not isinstance(left_matches, list):
-            left_matches = [left_matches]
+        left_matches = self.left.find(data)
 
         stack = [submatch.value for submatch in reversed(left_matches)]
         while stack:

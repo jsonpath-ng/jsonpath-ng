@@ -33,8 +33,7 @@ class SortedThis(This):
         right = DatumInContext.wrap(right)
 
         # `_compare()` is only used as a sort key when `expressions` is truthy.
-        for expr in self.expressions:  # type: ignore[union-attr]
-            field, reverse = expr
+        for field, reverse in self.expressions or ():
             l_datum = field.find(left)
             r_datum = field.find(right)
             if (
@@ -53,21 +52,25 @@ class SortedThis(This):
                 return -1 if reverse else 1
         return 0
 
-    # NOTE: This returns a bare datum, not a list, when nothing is sorted;
-    # that contradicts `JSONPath.find()`, hence the `override` suppression.
-    def find(  # type: ignore[override]
-        self, datum: DatumInContext
-    ) -> list[DatumInContext] | DatumInContext:
-        """Return sorted value of This if list or dict."""
+    def find(self, datum: t.Any) -> list[DatumInContext]:
+        """Return the sorted value of This if it is a list or dict.
+
+        Like every selector applied to an incompatible value,
+        this selects nothing from scalars,
+        and from objects when sort expressions are used.
+        """
+
+        datum = DatumInContext.wrap(datum)
+
         if isinstance(datum.value, dict) and self.expressions:
-            return datum
+            return []
 
         if isinstance(datum.value, dict) or isinstance(datum.value, list):
             key = functools.cmp_to_key(self._compare) if self.expressions else None
             return [
                 DatumInContext.wrap([value for value in sorted(datum.value, key=key)])
             ]
-        return datum
+        return []
 
     def __eq__(self, other: t.Any) -> bool:
         return isinstance(other, SortedThis) and self.expressions == other.expressions

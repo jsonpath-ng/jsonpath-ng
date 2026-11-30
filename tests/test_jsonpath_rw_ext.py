@@ -14,6 +14,7 @@ from jsonpath_ng.exceptions import JsonPathParserError
 from jsonpath_ng.ext import parser
 from jsonpath_ng.ext.filter import Expression
 from jsonpath_ng.ext.filter import Filter
+from jsonpath_ng.ext.iterable import SortedThis
 
 from .helpers import assert_value_equality
 
@@ -928,6 +929,68 @@ def test_invalid_hyphenation_in_key():
     # This discrepancy needs to be resolved.
     with pytest.raises(JsonPathParserError):
         parser.parse("foo.-baz")
+
+
+@pytest.mark.parametrize(
+    "path, data",
+    (
+        pytest.param("$.`sorted`", 5, id="plain-int-at-root"),
+        pytest.param("$.`sorted`", "text", id="plain-str-at-root"),
+        pytest.param("$.`sorted`", None, id="plain-null-at-root"),
+        pytest.param("$.`sorted`", True, id="plain-bool-at-root"),
+        pytest.param("$[/a]", 5, id="expressions-int-at-root"),
+        pytest.param("$[/a]", {"a": 1}, id="expressions-dict-at-root"),
+        pytest.param("$.x.`sorted`", {"x": 5}, id="plain-int-under-child"),
+        pytest.param("$.x.`sorted`", {"x": "text"}, id="plain-str-under-child"),
+        pytest.param("$.x[/a]", {"x": 5}, id="expressions-int-under-child"),
+        pytest.param("$.x[/a]", {"x": {"a": 1}}, id="expressions-dict-under-child"),
+        pytest.param("$.x.`sorted`.y", {"x": 5}, id="plain-int-then-child"),
+        pytest.param("$.x[/a].a", {"x": {"a": 1}}, id="expressions-dict-then-child"),
+    ),
+)
+def test_sorted_selects_nothing_from_incompatible_values(path, data):
+    """`sorted` can't sort scalars (or apply sort expressions to objects).
+
+    Like every RFC 9535 selector that is applied to an incompatible value,
+    it must select nothing, instead of raising an exception.
+    """
+
+    assert parser.parse(path).find(data) == []
+
+
+@pytest.mark.parametrize(
+    "path, data, expected_values",
+    (
+        pytest.param("$.`sorted`", [2, 1], [[1, 2]], id="plain-list-at-root"),
+        pytest.param(
+            "$.`sorted`", {"b": 1, "a": 2}, [["a", "b"]], id="plain-dict-at-root"
+        ),
+        pytest.param(
+            "$[/a]",
+            [{"a": 2}, {"a": 1}],
+            [[{"a": 1}, {"a": 2}]],
+            id="expressions-list-at-root",
+        ),
+        pytest.param(
+            "$.x.`sorted`", {"x": [2, 1]}, [[1, 2]], id="plain-list-under-child"
+        ),
+    ),
+)
+def test_sorted_find_returns_list(path, data, expected_values):
+    """`sorted` must return a list of datums, even at the root."""
+
+    results = parser.parse(path).find(data)
+    assert isinstance(results, list)
+    assert_value_equality(results, expected_values)
+
+
+def test_sorted_find_accepts_unwrapped_data():
+    """Like `Len`, `Keys`, and `Path`, `SortedThis.find()` wraps raw data."""
+
+    results = SortedThis().find([2, 1])
+    assert isinstance(results, list)
+    assert_value_equality(results, [[1, 2]])
+    assert SortedThis().find(5) == []
 
 
 # The cases below exercise deprecated syntax.
