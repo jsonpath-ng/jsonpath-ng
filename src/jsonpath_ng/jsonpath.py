@@ -474,7 +474,12 @@ class Where(JSONPath):
         return data
 
     def __str__(self) -> str:
-        return f"{self.left} where {self.right}"
+        right = (
+            f"({self.right})"
+            if isinstance(self.right, (Child, Where))
+            else str(self.right)
+        )
+        return f"{self.left} where {right}"
 
     def __eq__(self, other: typing.Any) -> bool:
         return (
@@ -507,7 +512,12 @@ class WhereNot(Where):
         ]
 
     def __str__(self) -> str:
-        return f"{self.left} wherenot {self.right}"
+        right = (
+            f"({self.right})"
+            if isinstance(self.right, (Child, Where))
+            else str(self.right)
+        )
+        return f"{self.left} wherenot {right}"
 
     def __eq__(self, other: typing.Any) -> bool:
         return (
