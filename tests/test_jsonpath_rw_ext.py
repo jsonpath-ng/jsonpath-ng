@@ -975,3 +975,28 @@ def test_values_with_deprecated_syntax(path, data, expected_values):
         query = parser.parse(path)
 
     assert_value_equality(query.find(data), expected_values)
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("$[?((@.a + @.b) * 3 > 10)]", True),
+        ("$[?(3 * (@.a + @.b) > 10)]", True),
+        ("$[?((@.a + @.b) * 3 < 10)]", False),
+        ("$[?(@.a + @.b > 3)]", True),
+        ("$[?(@.a * 3 > 5)]", True),
+    ],
+)
+def test_filter_arithmetic_grouping_roundtrip(text, expected):
+    value = {"a": 2, "b": 2}
+    data = [value]
+    original = copy.deepcopy(data)
+    query = parser.parse(text)
+    replay = parser.parse(str(query))
+    for expression in (query, replay):
+        matches = expression.find(data)
+        assert len(matches) == int(expected)
+        if expected:
+            assert matches[0].value is value
+    assert replay == query
+    assert data == original
