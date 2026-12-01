@@ -2,17 +2,15 @@
 root = true
 
 [*]
-end_of_line = lf
-insert_final_newline = true
-
-[*.{py,ini,toml}]
 charset = utf-8
+end_of_line = lf
 indent_style = space
 indent_size = 4
-
-[Makefile]
-indent_style = tab
+insert_final_newline = true
 
 [*.yaml]
-indent_style = space
 indent_size = 2
+
+# Text files that don't conform.
+[{docs/rfc9535/*.txt,LICENSE}]
+indent_size = unset
