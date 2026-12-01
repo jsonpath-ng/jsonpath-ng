@@ -180,18 +180,18 @@ easy to do so directly, and here are some examples:
 Extras
 ------
 
--  *Path data*: The result of ``JsonPath.find`` provide detailed context
-   and path data so it is easy to traverse to parent objects, print full
-   paths to pieces of data, and generate automatic ids.
--  *Automatic Ids*: If you set ``jsonpath_ng.auto_id_field`` to a value
-   other than None, then for any piece of data missing that field, it
-   will be replaced by the JSONPath to it, giving automatic unique ids
-   to any piece of data. These ids will take into account any ids
-   already present as well.
--  *Named operators*: Instead of using ``@`` to reference the current
-   object, this library uses ```this```. In general, any string
-   contained in backquotes can be made to be a new operator, currently
-   by extending the library.
+-   *Path data*: The result of ``JsonPath.find`` provide detailed context
+    and path data so it is easy to traverse to parent objects, print full
+    paths to pieces of data, and generate automatic ids.
+-   *Automatic Ids*: If you set ``jsonpath_ng.auto_id_field`` to a value
+    other than None, then for any piece of data missing that field, it
+    will be replaced by the JSONPath to it, giving automatic unique ids
+    to any piece of data. These ids will take into account any ids
+    already present as well.
+-   *Named operators*: Instead of using ``@`` to reference the current
+    object, this library uses ```this```. In general, any string
+    contained in backquotes can be made to be a new operator, currently
+    by extending the library.
 
 
 Extensions
