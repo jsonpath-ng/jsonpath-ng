@@ -10,6 +10,50 @@ CHANGELOG
 
 ..  scriv-insert-here
 
+.. _changelog-1.17.0:
+
+1.17.0 - 2026-11-30
+===================
+
+Fixed
+-----
+
+*   Fix ``Index.filter()`` taking quadratic time when many elements are removed.
+
+*   Fix ``Filter.update()`` ignoring objects' member values.
+
+    Filters like ``$[?@.score >= 85]`` now update matching member values of objects,
+    which matches ``.find()`` and ``.filter()`` behavior.
+
+*   Fix ``str()`` raising ``TypeError`` for queries that use the ``sorted`` operator.
+
+    Queries like ``$.a.`sorted``` can now be converted to strings and re-parsed.
+
+*   Fix ``sorted`` raising exceptions when applied to incompatible values.
+
+    Previously, ``TypeError`` or ``AttributeError`` could be raised.
+
+    Queries like ``$.a.`sorted``` and ``$.a[/b]`` now select nothing
+    if ``a`` is a scalar, or if ``a`` is an object
+    and the query uses sort expressions, as RFC 9535 selectors do.
+
+Changed
+-------
+
+*   Add more type annotations.
+
+    This includes fixing the type annotations of ``.filter()``.
+    The ``data`` argument and the return value are now typed as ``Any``.
+
+Project administration
+----------------------
+
+*   Remove the Makefile.
+*   Remove the dev container.
+*   Remove the CodeQL and codespell workflows.
+*   Enable mypy's ``strict`` mode.
+*   Introduce type annotation tests.
+
 .. _changelog-1.16.0:
 
 1.16.0 - 2026-11-04
