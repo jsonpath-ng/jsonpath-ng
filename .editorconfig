@@ -8,7 +8,7 @@ indent_style = space
 indent_size = 4
 insert_final_newline = true
 
-[*.yaml]
+[{CITATION.cff,*.yaml}]
 indent_size = 2
 
 # Text files that don't conform.
