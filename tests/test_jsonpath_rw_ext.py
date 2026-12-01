@@ -978,7 +978,7 @@ def test_values_with_deprecated_syntax(path, data, expected_values):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    "text, match_expected",
     [
         ("$[?((@.a + @.b) * 3 > 10)]", True),
         ("$[?(3 * (@.a + @.b) > 10)]", True),
@@ -987,7 +987,7 @@ def test_values_with_deprecated_syntax(path, data, expected_values):
         ("$[?(@.a * 3 > 5)]", True),
     ],
 )
-def test_filter_arithmetic_grouping_roundtrip(text, expected):
+def test_filter_arithmetic_grouping_roundtrip(text, match_expected):
     value = {"a": 2, "b": 2}
     data = [value]
     original = copy.deepcopy(data)
@@ -995,8 +995,10 @@ def test_filter_arithmetic_grouping_roundtrip(text, expected):
     replay = parser.parse(str(query))
     for expression in (query, replay):
         matches = expression.find(data)
-        assert len(matches) == int(expected)
-        if expected:
-            assert matches[0].value is value
+        if match_expected:
+            assert len(matches) == 1
+            assert matches[0].value == value
+        else:
+            assert matches == []
     assert replay == query
     assert data == original
