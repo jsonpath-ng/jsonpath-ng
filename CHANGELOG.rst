@@ -610,7 +610,7 @@ Fixed
 -   Vendor copy of ply and remove pickle support from the vendored copy to resolve `CVE-2025-56005 <https://nvd.nist.gov/vuln/detail/CVE-2025-56005>`__
 -   Fix string serialization throughout the library to enforce roundtrip parsing consistency.
 
-    -   Fields are more conservatively enclosed in quotion marks
+    -   Fields are more conservatively enclosed in quotation marks
         This fixes serialization and re-parsing of ``"00"``, ``'%'``, ``'0@'`` and ``"&'"``.
     -   ``Operation`` instances can now be serialized.
         This fixes serialization of ``0-@`` and ``A -A``.

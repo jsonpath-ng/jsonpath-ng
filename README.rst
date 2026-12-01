@@ -252,9 +252,9 @@ About arithmetic and string
 Operations are done with python operators and allows types that python
 allows, and return [] if the operation can't be done due to incompatible types.
 
-When operators are used, a jsonpath must be be fully defined otherwise
-jsonpath-rw-ext can't known if the expression is a string or a jsonpath field,
-in this case it will choice string as type.
+When operators are used, a jsonpath must be fully defined otherwise
+jsonpath-rw-ext can't know if the expression is a string or a jsonpath field,
+in this case it will choose string as type.
 
 Example with data:
 
