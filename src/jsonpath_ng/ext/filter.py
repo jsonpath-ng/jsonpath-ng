@@ -147,6 +147,10 @@ def _query_to_str(path: t.Any, leading: bool = True) -> str:
     if isinstance(path, Operation):
         left = _query_to_str(path.left)
         right = _query_to_str(path.right)
+        if isinstance(path.left, Operation):
+            left = f"({left})"
+        if isinstance(path.right, Operation):
+            right = f"({right})"
         return f"{left} {path.op_symbol} {right}"
     return str(path)
 
