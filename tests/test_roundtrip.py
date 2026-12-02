@@ -136,3 +136,39 @@ def test_queries_with_sorted_roundtrip(query):
 )
 def test_sorted_str_matches_the_query(query):
     assert str(jsonpath_ng.ext.parse(query)) == query
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        # Back-quoted `sub`/`split` operators may contain escaped backslashes
+        # and back-quotes. Serializing them must re-escape those characters so
+        # that `str()` re-parses to an equivalent expression. See the regression
+        # below where `\d` would otherwise degrade to `d`.
+        pytest.param(r"x.`sub(/\\d+/, N)`", id="sub-escaped-backslash"),
+        pytest.param(r"a.`sub(/foo\\+(.*)/, \\1)`", id="sub-readme-example"),
+        pytest.param(
+            r"payload.`sub(/(foo\\d+)\\+(\\d+bar)/, \\2-\\1)`",
+            id="sub-backreferences",
+        ),
+        pytest.param(r"a.`split(\\, 1, -1)`", id="split-escaped-backslash"),
+        pytest.param(r"a.`split(,, *, -1)`", id="split-unquoted-comma"),
+    ],
+)
+def test_queries_with_sub_and_split_roundtrip(query):
+    original = jsonpath_ng.ext.parse(query)
+
+    assert jsonpath_ng.ext.parse(str(original)) == original
+    # str() must be idempotent, so a second round trip is stable.
+    assert str(jsonpath_ng.ext.parse(str(original))) == str(original)
+
+
+def test_sub_serialization_preserves_regex_semantics():
+    # Regression: `str()` of a `sub` operator used to drop the backslash,
+    # silently turning the regex `\d+` into `d+`.
+    original = jsonpath_ng.ext.parse(r"x.`sub(/\\d+/, N)`")
+    reparsed = jsonpath_ng.ext.parse(str(original))
+
+    data = {"x": "abc123"}
+    assert [m.value for m in original.find(data)] == ["abcN"]
+    assert [m.value for m in reparsed.find(data)] == ["abcN"]

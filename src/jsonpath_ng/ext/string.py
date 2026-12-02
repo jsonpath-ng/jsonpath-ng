@@ -22,6 +22,18 @@ class DefintionInvalid(Exception):
     pass
 
 
+def _escape_backquote(value: str) -> str:
+    """Escape a string for inclusion in a back-quoted named operator.
+
+    The lexer treats ``\\`` as an escape character inside back-quotes, so a
+    literal backslash or back-quote must be doubled/escaped when serialized.
+    Otherwise ``str()`` of a parsed ``sub``/``split`` would not re-parse to an
+    equivalent expression (e.g. ``\\d`` would silently become ``d``).
+    """
+
+    return value.replace("\\", "\\\\").replace("`", "\\`")
+
+
 # The `sub` definition is matched in two steps to avoid quadratic backtracking.
 # A single `sub\(/(.*)/,\s+(.*)\)` rescans the rest of the line
 # for every `/,` candidate when the final `)` is missing.
@@ -62,7 +74,10 @@ class Sub(This):
         return f"{self.__class__.__name__}({self.method!r})"
 
     def __str__(self) -> str:
-        return f"`sub(/{self.expr}/, {self.repl})`"
+        return (
+            f"`sub(/{_escape_backquote(self.expr)}/, "
+            f"{_escape_backquote(self.repl)})`"
+        )
 
 
 _SPLIT = re.compile(
@@ -111,7 +126,7 @@ class Split(This):
         return f"{self.__class__.__name__}({self.method!r})"
 
     def __str__(self) -> str:
-        return "`%s`" % self.method
+        return "`%s`" % _escape_backquote(self.method)
 
 
 _STR = re.compile(r"str\(\)")
