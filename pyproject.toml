@@ -133,9 +133,12 @@ module = [
 strict = true
 testpaths = [
     "tests",
+    "docs",
 ]
 addopts = [
     "--color=yes",
+    # Run the interactive examples in the documentation.
+    "--doctest-glob=*.rst",
     # Building executables is slow; run these with `-m pyinstaller` instead.
     "-m=not pyinstaller",
 ]

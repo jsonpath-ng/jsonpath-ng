@@ -28,8 +28,15 @@ html_show_sphinx = False
 nitpicky = True
 
 extensions = [
+    "sphinx.ext.autodoc",
     "sphinx_issues",
 ]
+
+# `sphinx.ext.autodoc` configuration
+# ----------------------------------
+
+# Document members in the order they appear in the source code.
+autodoc_member_order = "bysource"
 
 # `sphinx_issues` configuration
 # -----------------------------
