@@ -74,6 +74,11 @@ repos:
     hooks:
       - id: "zizmor"
 
+  - repo: "https://github.com/sphinx-contrib/sphinx-lint"
+    rev: "c883505f64b59c3c5c9375191e4ad9f98e727ccd"  # frozen: v1.0.2
+    hooks:
+      - id: "sphinx-lint"
+
   - repo: local
     hooks:
       - id: generate-ply-tables
