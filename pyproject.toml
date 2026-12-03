@@ -1,6 +1,7 @@
 [build-system]
-requires = ["setuptools >= 77.0.3"]
-build-backend = "setuptools.build_meta"
+# hatchling 1.27.0 is the first release to support PEP 639 license metadata.
+requires = ["hatchling >= 1.27.0"]
+build-backend = "hatchling.build"
 
 [project]
 name = "jsonpath-ng"
@@ -90,6 +91,19 @@ fail_under = 90
 max-line-length = 80
 extend-select = ["B950"]
 extend-ignore = ["E203", "E501", "E701"]
+
+
+# hatch
+# -----
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/assets",
+    "/src",
+    "/tests",
+    "/LICENSE",
+    "/README.rst",
+]
 
 
 # isort

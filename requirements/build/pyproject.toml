@@ -1,0 +1,15 @@
+[tool.poetry]
+package-mode = false
+
+[project]
+name = "dependencies"
+requires-python = ">=3.11"
+
+[dependency-groups]
+build = [
+    "build",
+    "hatchling",
+]
+twine = [
+    "twine",
+]
