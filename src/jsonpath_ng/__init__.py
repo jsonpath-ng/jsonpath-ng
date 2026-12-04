@@ -5,6 +5,30 @@ from ._deprecations import _deprecated_class_message
 from .jsonpath import *  # noqa
 from .parser import parse  # noqa
 
+__all__ = [  # noqa: F405 (names come from `from .jsonpath import *`)
+    "AutoIdForDatum",
+    "Child",
+    "Container",
+    "DatumInContext",
+    "Descendants",
+    "Fields",
+    "FilterFunction",
+    "Index",
+    "JSONPath",
+    "JSONPathError",
+    "LIST_KEY",
+    "NOT_SET",
+    "Parent",
+    "Root",
+    "Slice",
+    "This",
+    "Where",
+    "WhereNot",
+    "Wildcard",
+    "auto_id_field",
+    "parse",
+]
+
 
 def __getattr__(name: str) -> object:
     if name in _DEPRECATED_CLASS_NAMES:

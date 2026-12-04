@@ -24,6 +24,29 @@ LIST_KEY = object()
 Container: typing.TypeAlias = dict[typing.Any, typing.Any] | list[typing.Any]
 FilterFunction: typing.TypeAlias = typing.Callable[[typing.Any], bool]
 
+__all__ = [
+    "AutoIdForDatum",
+    "Child",
+    "Container",
+    "DatumInContext",
+    "Descendants",
+    "Fields",
+    "FilterFunction",
+    "Index",
+    "JSONPath",
+    "JSONPathError",
+    "LIST_KEY",
+    "NOT_SET",
+    "Parent",
+    "Root",
+    "Slice",
+    "This",
+    "Where",
+    "WhereNot",
+    "Wildcard",
+    "auto_id_field",
+]
+
 
 class JSONPath:
     """
