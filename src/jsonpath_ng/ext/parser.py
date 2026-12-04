@@ -84,7 +84,8 @@ class ExtendedJsonPathLexer(lexer.JsonPathLexer):
         return t
 
     def t_SORT_DIRECTION(self, t: _RuleToken) -> _RuleToken:
-        r",?\s*(/|\\)"
+        r",?\s*\\|,\s*/"
+        # A lone slash is division, so the grammar handles the first sort key.
         t.value = typing.cast(str, t.value)[-1]
         return t
 
@@ -327,7 +328,9 @@ class ExtendedJsonPathParser(parser.JsonPathParser):
         p[0] = Descendants(typing.cast(JSONPath, p[1]), typing.cast(JSONPath, p[4]))
 
     def p_sort(self, p: _ExtProduction) -> None:
-        "sort : SORT_DIRECTION jsonpath"
+        """sort : '/' jsonpath %prec SORT_DIRECTION
+        | SORT_DIRECTION jsonpath
+        """
         p[0] = (p[2], p[1] != "/")
 
     def p_sorts_sort(self, p: _ExtProduction) -> None:
@@ -353,6 +356,9 @@ class ExtendedJsonPathParser(parser.JsonPathParser):
         [
             ("left", "+", "-"),
             ("left", "*", "/"),
+            # A sort key ends at an arithmetic operator, so `[/a /b]` stays
+            # two sort keys rather than becoming a division.
+            ("nonassoc", "SORT_DIRECTION"),
         ]
         + parser.JsonPathParser.precedence
         + [

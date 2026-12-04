@@ -1,0 +1,5 @@
+Fixed
+-----
+
+*   Parse ``/`` as the division operator in extended queries,
+    so ``$.total / $.count`` no longer fails with a parse error. (#17)
