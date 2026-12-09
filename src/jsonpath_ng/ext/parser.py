@@ -362,6 +362,27 @@ class ExtendedJsonPathParser(parser.JsonPathParser):
 
 
 def parse(path: str, debug: bool | None = None) -> JSONPath:
+    """
+    Parse a JSONPath string into an expression, including the extensions.
+
+    This parser understands everything that :func:`jsonpath_ng.parse` does,
+    and also filters, arithmetic, and named operators.
+
+    :param path: The JSONPath string to parse.
+    :param debug: Deprecated and ignored.
+        A :exc:`DeprecationWarning` will be issued if this parameter is used.
+    :returns: The expression, which can be evaluated
+        with :meth:`~jsonpath_ng.jsonpath.JSONPath.find`,
+        :meth:`~jsonpath_ng.jsonpath.JSONPath.update`,
+        and :meth:`~jsonpath_ng.jsonpath.JSONPath.filter`.
+    :raises ~jsonpath_ng.exceptions.JsonPathLexerError:
+        If ``path`` contains text
+        that is not part of the syntax, such as an unterminated quoted name.
+    :raises ~jsonpath_ng.exceptions.JsonPathParserError:
+        If ``path`` is made of valid tokens
+        in an order that is not valid, such as ``$.a.``.
+    """
+
     return ExtendedJsonPathParser(debug=debug).parse(path)
 
 

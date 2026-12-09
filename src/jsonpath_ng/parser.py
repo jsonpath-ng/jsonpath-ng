@@ -250,6 +250,30 @@ class IteratorToTokenStream:
             return None
 
 
+# PLY orders the productions by line number, across modules.
+# Documenting `parse()` in-place would shift every production below it,
+# so the docstring is attached here, after the last production.
+parse.__doc__ = """
+    Parse a JSONPath string into an expression.
+
+    This parser understands the core syntax,
+    which does not include filters, arithmetic, or the other extensions
+    that :func:`jsonpath_ng.ext.parse` understands.
+
+    :param string: The JSONPath string to parse.
+    :returns: The expression, which can be evaluated
+        with :meth:`~jsonpath_ng.jsonpath.JSONPath.find`,
+        :meth:`~jsonpath_ng.jsonpath.JSONPath.update`,
+        and :meth:`~jsonpath_ng.jsonpath.JSONPath.filter`.
+    :raises ~jsonpath_ng.exceptions.JsonPathLexerError:
+        If ``string`` contains text
+        that is not part of the syntax, such as an unterminated quoted name.
+    :raises ~jsonpath_ng.exceptions.JsonPathParserError:
+        If ``string`` is made of valid tokens
+        in an order that is not valid, such as ``$.a.``.
+    """
+
+
 if __name__ == "__main__":
     logging.basicConfig()
     parser = JsonPathParser()
