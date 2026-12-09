@@ -13,8 +13,13 @@ from jsonpath_ng.exceptions import JSONPathError
 # Get logger name
 logger = logging.getLogger(__name__)
 
-# Turn on/off the automatic creation of id attributes
-# ... could be a kwarg pervasively but uses are rare and simple today
+#: The name of a field that selects an automatically generated ID, or ``None``.
+#:
+#: While this is a string, selecting a field with that name
+#: yields an :class:`AutoIdForDatum` instead of the field's value,
+#: and a wildcard applied to an object also yields one.
+#: The default, ``None``, disables automatic IDs.
+#: This is a module-wide setting that affects every query.
 auto_id_field: str | None = None
 
 NOT_SET = object()
@@ -27,33 +32,67 @@ FilterFunction: typing.TypeAlias = typing.Callable[[typing.Any], bool]
 
 class JSONPath:
     """
-    The base class for JSONPath abstract syntax; those
-    methods stubbed here are the interface to supported
-    JSONPath semantics.
+    The base class of every JSONPath expression.
+
+    :func:`jsonpath_ng.parse` and :func:`jsonpath_ng.ext.parse`
+    return instances of its subclasses,
+    and an expression can also be built by combining those subclasses.
+
+    An expression is evaluated with :meth:`find`, :meth:`update`, or :meth:`filter`.
+    Expressions compare equal when they have the same structure,
+    and ``str()`` renders an expression as a JSONPath string.
     """
 
     def find(self, data: typing.Any) -> list[DatumInContext]:
         """
-        All `JSONPath` types support `find()`,
-        which returns an iterable of `DatumInContext`s.
-        They keep track of the path followed to the current location,
-        so if the calling code has some opinion about that,
-        it can be passed in here as a starting point.
+        Return the matches of the expression in ``data``.
+
+        Each match is a :class:`DatumInContext`,
+        which holds the matched value and the path that leads to it.
+        The list is empty if nothing matches.
+
+        :param data: The value to search, usually a ``dict`` or a ``list``.
+            A :class:`DatumInContext` is also accepted,
+            which continues a search from that match.
         """
         raise NotImplementedError()
 
     def find_or_create(self, data: typing.Any) -> list[DatumInContext]:
+        """
+        Like :meth:`find`, but create the parts of ``data`` that do not exist.
+
+        A missing field is added as an empty ``dict``.
+        A list is extended with empty ``dict`` elements until an index exists.
+        ``data`` is modified in place.
+        """
         return self.find(data)
 
     def update(self, data: typing.Any, val: typing.Any) -> typing.Any:
         """
-        Returns `data` with the specified path replaced by `val`. Only updates
-        if the specified path exists.
+        Replace the values that the expression matches in ``data``.
+
+        ``data`` is modified in place and also returned.
+        Parts of the expression that match nothing are ignored.
+        The :class:`Root` and :class:`This` expressions
+        return ``val`` instead of ``data``.
+
+        :param data: The value to modify, usually a ``dict`` or a ``list``.
+        :param val: The replacement value.
+            If it is callable, it is called as ``val(value, container, key)``
+            for each match of a :class:`Fields`, :class:`Index`,
+            or :class:`Wildcard` expression, where ``container`` is the ``dict``
+            or ``list`` that holds the match and ``key`` is its field name or index.
+            The match is replaced by the return value, unless that is ``None``.
         """
 
         raise NotImplementedError()
 
     def update_or_create(self, data: typing.Any, val: typing.Any) -> typing.Any:
+        """
+        Like :meth:`update`, but create the parts of ``data`` that do not exist.
+
+        Missing parts are created as described in :meth:`find_or_create`.
+        """
         return self.update(data, val)
 
     def _update_with_root(
@@ -76,20 +115,25 @@ class JSONPath:
 
     def filter(self, fn: FilterFunction, data: typing.Any) -> typing.Any:
         """
-        Returns `data` with the specified path filtering nodes according
-        the filter evaluation result returned by the filter function.
+        Remove the matches for which ``fn`` returns true.
 
-        Arguments:
-            fn (function): unary function that accepts one argument
-                and returns bool.
-            data: The JSON value to filter, which is usually a dict or a list.
+        ``data`` is modified in place, and the modified ``data`` is returned.
+
+        :param fn: A function that is called with the value of each match.
+            The match is removed from its ``dict`` or ``list`` if the function
+            returns a true value.
+        :param data: The value to modify, usually a ``dict`` or a ``list``.
         """
 
         raise NotImplementedError()
 
     def child(self, child: JSONPath) -> JSONPath:
         """
-        Equivalent to Child(self, next) but with some canonicalization
+        Return an expression that matches ``child`` within the matches of this one.
+
+        This is the same as ``Child(self, child)``,
+        except that :class:`Root` and :class:`This` are dropped
+        because they add nothing to the result.
         """
         if isinstance(self, This) or isinstance(self, Root):
             return child
@@ -101,6 +145,12 @@ class JSONPath:
             return Child(self, child)
 
     def make_datum(self, value: DatumInContext | typing.Any) -> DatumInContext:
+        """
+        Return ``value`` as a :class:`DatumInContext`.
+
+        A :class:`DatumInContext` is returned unchanged.
+        Any other value is placed at the root, with no context.
+        """
         if isinstance(value, DatumInContext):
             return value
         else:
@@ -109,24 +159,27 @@ class JSONPath:
 
 class DatumInContext:
     """
-    Represents a datum along a path from a context.
+    A value that was found, with the path that leads to it from its context.
 
-    Essentially a zipper but with a structure represented by JsonPath,
-    and where the context is more of a parent pointer than a proper
-    representation of the context.
+    :meth:`JSONPath.find` returns a list of these.
+    Its ``context`` is the datum that contains the value,
+    so following the contexts back leads to the root of the data.
 
-    For quick-and-dirty work, this proxies any non-special attributes
-    to the underlying datum, but the actual datum can (and usually should)
-    be retrieved via the `value` attribute.
-
-    To place `datum` within another, use `datum.in_context(context=..., path=...)`
-    which extends the path. If the datum already has a context, it places the entire
-    context within that passed in, so an object can be built from the inside
-    out.
+    :param value: The value that was found.
+    :param path: The expression that leads from the context to the value.
+        The default is :class:`This`.
+    :param context: The datum that contains this one, or ``None``.
+        A value that is not a :class:`DatumInContext` is wrapped in one.
     """
 
     @classmethod
     def wrap(cls, data: typing.Any) -> DatumInContext:
+        """
+        Return ``data`` as a datum.
+
+        A datum is returned unchanged.
+        Any other value becomes a datum that has no context.
+        """
         if isinstance(data, cls):
             return data
         else:
@@ -139,14 +192,22 @@ class DatumInContext:
         context: DatumInContext | typing.Any | None = None,
     ) -> None:
         self.__value__ = value
+        #: The expression that leads from the context to the value.
         self.path = path or This()
         # This is a hot path, so avoid the overhead of calling `wrap()`.
         if context is not None and not isinstance(context, DatumInContext):
             context = DatumInContext(context)
+        #: The datum that contains this one, or ``None`` if there is none.
         self.context: DatumInContext | None = context
 
     @property
     def value(self) -> typing.Any:
+        """
+        The value that was found.
+
+        Assigning to this attribute also updates the value in the data that
+        the datum was found in, unless the datum has no context.
+        """
         return self.__value__
 
     @value.setter
@@ -156,6 +217,12 @@ class DatumInContext:
         self.__value__ = value
 
     def in_context(self, context: typing.Any, path: JSONPath) -> DatumInContext:
+        """
+        Return a datum with this value, found at ``path`` within ``context``.
+
+        :param context: The containing value or datum.
+        :param path: The expression that leads from ``context`` to this value.
+        """
         context = DatumInContext.wrap(context)
 
         if self.context:
@@ -169,6 +236,11 @@ class DatumInContext:
 
     @property
     def full_path(self) -> JSONPath:
+        """
+        The expression that leads from the root of the data to this value.
+
+        This joins the paths of this datum and of every context.
+        """
         return (
             self.path
             if self.context is None
@@ -178,7 +250,11 @@ class DatumInContext:
     @property
     def id_pseudopath(self) -> JSONPath:
         """
-        Looks like a path, but with ids stuck in when available
+        Like :attr:`full_path`, but a segment is replaced by an ID, if there is one.
+
+        A segment is replaced by the value of a field named :data:`auto_id_field`
+        in the value that the segment leads to.
+        Nothing is replaced while :data:`auto_id_field` is ``None``.
         """
         try:
             pseudopath: JSONPath = Fields._compliant_constructor(
@@ -212,28 +288,19 @@ class DatumInContext:
 
 class AutoIdForDatum(DatumInContext):
     """
-    This behaves like a DatumInContext, but the value is
-    always the path leading up to it, not including the "id",
-    and with any "id" fields along the way replacing the prior
-    segment of the path
+    A datum whose value is a generated ID for another datum.
 
-    For example, it will make "foo.bar.id" return a datum
-    that behaves like DatumInContext(value="foo.bar", path="foo.bar.id").
+    The value is the path that leads to the other datum, written as a string.
+    A segment of the path is replaced by the value
+    of a field named :data:`auto_id_field`, if the data has one.
+    These are only produced while :data:`auto_id_field` is set.
 
-    This is disabled by default; it can be turned on by
-    settings the `auto_id_field` global to a value other
-    than `None`.
+    :param datum: The datum to identify.
+    :param id_field: The name of the ID field, which is the ``path`` of this datum.
+        The default is the current value of :data:`auto_id_field`.
     """
 
     def __init__(self, datum: DatumInContext, id_field: str | None = None) -> None:
-        """
-        Invariant is that datum.path is the path from context to datum. The auto id
-        will either be the id in the datum (if present) or the id of the context
-        followed by the path to the datum.
-
-        The path to this datum is always the path to the context, the path to the
-        datum, and then the auto id field.
-        """
         self.datum = datum
         self.id_field = id_field or auto_id_field
 
@@ -269,8 +336,13 @@ class AutoIdForDatum(DatumInContext):
 
 class Root(JSONPath):
     """
-    The JSONPath referring to the "root" object. Concrete syntax is '$'.
-    The root is the topmost datum without any context attached.
+    Matches the root of the data.
+
+    The root is the topmost datum, which has no context.
+    Searching a plain value matches that value.
+    Searching a :class:`DatumInContext` matches the outermost context of that datum.
+
+    The concrete syntax is ``$``.
     """
 
     def find(self, data: DatumInContext | typing.Any) -> list[DatumInContext]:
@@ -303,7 +375,11 @@ class Root(JSONPath):
 
 class This(JSONPath):
     """
-    The JSONPath referring to the current datum. Concrete syntax is '@'.
+    Matches the value that is being searched.
+
+    The concrete syntax is `````this`````.
+    The extended parser also accepts ``@``, which is how a filter refers to the
+    value that it tests.
     """
 
     def find(self, datum: typing.Any) -> list[DatumInContext]:
@@ -330,8 +406,12 @@ class This(JSONPath):
 
 class Child(JSONPath):
     """
-    JSONPath that first matches the left, then the right.
-    Concrete syntax is <left> '.' <right>
+    Matches ``right`` within each match of ``left``.
+
+    The concrete syntax is ``<left>.<right>``.
+
+    :param left: The expression that is evaluated first.
+    :param right: The expression that is evaluated within each match of ``left``.
     """
 
     def __init__(self, left: JSONPath, right: JSONPath) -> None:
@@ -422,9 +502,11 @@ class Child(JSONPath):
 
 class Parent(JSONPath):
     """
-    JSONPath that matches the parent node of the current match.
-    Will crash if no such parent exists.
-    Available via named operator `parent`.
+    Matches the parent of each match of the expression that precedes it.
+
+    The parent is the context of the datum, which is the value that contains it.
+
+    The concrete syntax is `````parent`````, which follows a ``.``.
     """
 
     def find(self, datum: DatumInContext) -> list[DatumInContext]:
@@ -448,12 +530,13 @@ class Parent(JSONPath):
 
 class Where(JSONPath):
     """
-    JSONPath that first matches the left, and then
-    filters for only those nodes that have
-    a match on the right.
+    Matches each match of ``left`` that contains a match of ``right``.
 
-    WARNING: Subject to change. May want to have "contains"
-    or some other better word for it.
+    The concrete syntax is ``<left> where <right>``.
+
+    :param left: The expression whose matches are tested.
+    :param right: The expression that is evaluated within each match of ``left``.
+        A match of ``left`` is selected if this expression matches anything.
     """
 
     def __init__(self, left: JSONPath, right: JSONPath) -> None:
@@ -491,16 +574,14 @@ class Where(JSONPath):
 
 class WhereNot(Where):
     """
-    Identical to ``Where``, but filters for only those nodes that
-    do *not* have a match on the right.
+    Matches each match of ``left`` that does not contain a match of ``right``.
 
-    >>> jsonpath = WhereNot(Fields('spam'), Fields('spam'))
-    >>> jsonpath.find({"spam": {"spam": 1}})
-    []
-    >>> matches = jsonpath.find({"spam": 1})
-    >>> matches[0].value
-    1
+    This is the opposite of :class:`Where`.
+    The concrete syntax is ``<left> wherenot <right>``.
 
+    :param left: The expression whose matches are tested.
+    :param right: The expression that is evaluated within each match of ``left``.
+        A match of ``left`` is selected if this expression matches nothing.
     """
 
     def find(self, data: typing.Any) -> list[DatumInContext]:
@@ -526,8 +607,17 @@ class WhereNot(Where):
 
 class Descendants(JSONPath):
     """
-    JSONPath that matches first the left expression then any descendant
-    of it which matches the right expression.
+    Matches ``right`` within each match of ``left``
+    and within every value nested inside those matches, at any depth.
+
+    Matches are returned in document order:
+    a value is searched before the values that it contains.
+
+    The concrete syntax is ``<left>..<right>``.
+
+    :param left: The expression that is evaluated first.
+    :param right: The expression that is evaluated within each match of ``left``
+        and within each value nested inside it.
     """
 
     def __init__(self, left: JSONPath, right: JSONPath) -> None:
@@ -717,13 +807,24 @@ class _Intersect(JSONPath):
 
 class Fields(JSONPath):
     """
-    JSONPath referring to some field of the current object.
-    Concrete syntax is comma-separated field names.
+    Matches the members of an object that have the given names.
 
-    DEPRECATED: If '*' is any of the field names given to the constructor,
-    then every field will be returned, and so will every element of an array.
-    This will change in version 2.0.0, when '*' will be an ordinary field name.
-    Use `Wildcard()` to select every child.
+    A name that the object does not have is skipped.
+    Nothing is matched in a value that is not an object.
+    The matches are in the order of the names.
+
+    The concrete syntax is a field name, or comma-separated field names,
+    as in ``a`` and ``a,b``.
+    A name may be quoted, as in ``['a b']``.
+
+    :param fields: The names of the members to match.
+
+    ..  deprecated:: 1.16.0
+        If ``'*'`` is one of the names, every member of an object matches
+        and every element of an array matches.
+        In version 2.0.0, ``'*'`` will be an ordinary name,
+        so use :class:`Wildcard` to match every child.
+        Constructing a ``Fields`` with ``'*'`` issues a :exc:`DeprecationWarning`.
     """
 
     # True only for a hand-built `Fields('*')`, which is a deprecated wildcard.
@@ -875,11 +976,12 @@ class Fields(JSONPath):
 
 class Wildcard(JSONPath):
     """
-    JSONPath that matches every child of an object or array.
-    Concrete syntax is `*`, as in `$.*` and `$[*]`.
+    Matches every child of an object or an array.
 
-    RFC 9535, section 2.3.2: a wildcard selects every member of an object
-    and every element of an array, and selects nothing from a scalar.
+    The members of an object and the elements of an array match, in order.
+    Nothing is matched in a value that is not an object or an array.
+
+    The concrete syntax is ``*``, as in ``$.*`` and ``$[*]``.
     """
 
     @staticmethod
@@ -947,12 +1049,17 @@ class Wildcard(JSONPath):
 
 class Index(JSONPath):
     """
-    JSONPath that matches indices of the current datum, or none if not large enough.
-    Concrete syntax is brackets.
+    Matches the elements of an array that have the given indices.
 
-    WARNING: If the datum is None or not long enough,
-    it will not crash but will not match anything.
-    NOTE: For the concrete syntax of `[*]`, the abstract syntax is `Wildcard()`.
+    A negative index counts from the end of the array.
+    An index that is out of range is skipped.
+    Nothing is matched in a value that is not an array.
+    The matches are in the order of the indices.
+
+    The concrete syntax is brackets, as in ``[0]`` and ``[0,-1]``.
+    Use :class:`Wildcard` to match every element.
+
+    :param indices: The indices of the elements to match.
     """
 
     def __init__(self, *indices: int) -> None:
@@ -1073,12 +1180,25 @@ class Index(JSONPath):
 
 class Slice(JSONPath):
     """
-    JSONPath matching a slice of an array.
+    Matches a slice of the elements of an array.
 
-    RFC 9535, section 2.3.4.2: a slice selects nothing from a value
-    that is not an array, so ``[:]`` matches every element of an array
-    and nothing from an object or a scalar.
-    Use ``Wildcard()`` to match every child of an object or an array.
+    The elements that match are those selected by ``[start:end:step]``,
+    as in Python, so a negative number counts from the end of the array.
+    Slicing with a ``step`` of zero matches nothing.
+    Nothing is matched in a value that is not an array.
+    This is also true of an object, so ``[:]`` does not match its members.
+
+    The concrete syntax is brackets, as in ``[1:3]``, ``[:2]``, and ``[::2]``.
+
+    :param start: The index of the first element, or ``None`` for the beginning.
+    :param end: The index at which to stop, or ``None`` for the end.
+    :param step: The distance between elements, or ``None`` for one.
+
+    ..  deprecated:: 1.16.0
+        A ``Slice()`` constructed with no arguments matches every member of an object.
+        In version 2.0.0, it will match nothing in an object,
+        so use :class:`Wildcard` to match every child.
+        Constructing a ``Slice`` with no arguments issues a :exc:`DeprecationWarning`.
     """
 
     # True only for a hand-built `Slice()` with no parameters,
