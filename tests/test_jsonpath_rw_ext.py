@@ -216,6 +216,18 @@ test_cases = (
         id="sort3",
     ),
     pytest.param(
+        "objects[/cow /cat]",
+        {
+            "objects": [
+                {"cow": 2, "cat": 1},
+                {"cow": 1, "cat": 2},
+                {"cow": 1, "cat": 1},
+            ]
+        },
+        [[{"cow": 1, "cat": 1}, {"cow": 1, "cat": 2}, {"cow": 2, "cat": 1}]],
+        id="sort_without_comma",
+    ),
+    pytest.param(
         "objects[/cow,\\cat][0].cat",
         {
             "objects": [
@@ -292,6 +304,8 @@ test_cases = (
         id="sort5_indexed",
     ),
     pytest.param("3 * 3", {}, [9], id="arithmetic_number_only"),
+    pytest.param("$.A / 80", {"A": 200}, [2.5], id="arithmetic_div_field"),
+    pytest.param("5 / 2", {}, [2.5], id="arithmetic_div_numbers"),
     pytest.param("$.foo * 10", {"foo": 4}, [40], id="arithmetic_mul1"),
     pytest.param("10 * $.foo", {"foo": 4}, [40], id="arithmetic_mul2"),
     pytest.param("$.foo * 10", {"foo": 4}, [40], id="arithmetic_mul3"),
@@ -835,6 +849,11 @@ test_cases = (
 def test_values(path, data, expected_values):
     results = parser.parse(path).find(data)
     assert_value_equality(results, expected_values)
+
+
+def test_backslash_is_not_division():
+    with pytest.raises(JsonPathParserError):
+        parser.parse(r"A \ 80")
 
 
 def test_filter_find_does_not_mutate_mapping():

@@ -41,6 +41,7 @@ from . import string as _string
 if typing.TYPE_CHECKING:
     from .._ply_types import _GenericProduction
     from .._ply_types import _RuleToken
+    from .._ply_types import _Token
     from .._ply_types import _Value
 
     _ExtValue: typing.TypeAlias = (
@@ -101,6 +102,27 @@ class ExtendedJsonPathLexer(lexer.JsonPathLexer):
         r"-?\d+\.\d+"
         t.value = float(typing.cast(str, t.value))
         return t
+
+    def tokenize(self, string: str) -> typing.Iterator[_Token]:
+        sort_brackets: list[bool] = []
+        previous_type = None
+        for token in super().tokenize(string):
+            if token.type == "[":
+                sort_brackets.append(False)
+            elif token.type == "]" and sort_brackets:
+                sort_brackets.pop()
+            elif token.type == "SORT_DIRECTION":
+                # Sort brackets start with a direction and allow comma-free keys.
+                if previous_type == "[":
+                    sort_brackets[-1] = True
+                elif (
+                    token.value == "/"
+                    and not (sort_brackets and sort_brackets[-1])
+                    and string[token.lexpos] != ","
+                ):
+                    token.type = "/"
+            previous_type = token.type
+            yield token
 
 
 class ExtendedJsonPathParser(parser.JsonPathParser):
