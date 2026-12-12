@@ -3,16 +3,31 @@ import types
 import warnings
 
 _DEPRECATED_CLASS_NAMES = frozenset({"Union", "Intersect"})
+_UPGRADE_PAGE_URL = "https://jsonpath-ng.rtfd.io/en/latest/how-to/upgrade-to-v2/"
 
 
-def _deprecated_class_message(name: str) -> str:
-    return (
-        f"`{name}` is deprecated. "
-        "It will be removed in version 2.0.0, along with the operator that creates it."
+def get_v2_deprecation_warning(dep_id: str, message: str) -> DeprecationWarning:
+    """Build the warning for a deprecation that is documented on the upgrade page.
+
+    ``dep_id`` is the deprecation's full string ID, like ``V2DEP01``.
+    It is also the lowercased name of the section on the upgrade page.
+    """
+
+    url = f"{_UPGRADE_PAGE_URL}#{dep_id.lower()}"
+    return DeprecationWarning(
+        f"{dep_id}: {message} "
+        f"See {url} for more information. "
+        "It will be removed in version 2.0.0."
     )
 
 
-def _warn_about_deprecated_syntax(message: str) -> None:
+def _deprecated_class_warning(name: str) -> DeprecationWarning:
+    return get_v2_deprecation_warning(
+        "V2DEP03", f"`{name}` is deprecated, along with the operator that creates it."
+    )
+
+
+def _warn_about_deprecated_syntax(dep_id: str, message: str) -> None:
     """Warn about syntax that is deprecated, from inside a parser production.
 
     The parser's productions run deep inside of PLY,
@@ -30,4 +45,4 @@ def _warn_about_deprecated_syntax(message: str) -> None:
         stacklevel += 1
         frame = frame.f_back
 
-    warnings.warn(message, DeprecationWarning, stacklevel=stacklevel)
+    warnings.warn(get_v2_deprecation_warning(dep_id, message), stacklevel=stacklevel)

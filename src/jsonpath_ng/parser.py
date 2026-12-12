@@ -11,6 +11,7 @@ import jsonpath_ng._ply.yacc
 # Import it explicitly so that it's included in bundles.
 import jsonpath_ng._ply_tables.parser_table  # noqa: F401
 from jsonpath_ng._deprecations import _warn_about_deprecated_syntax
+from jsonpath_ng._deprecations import get_v2_deprecation_warning
 from jsonpath_ng.exceptions import JsonPathParserError
 from jsonpath_ng.jsonpath import Child
 from jsonpath_ng.jsonpath import Descendants
@@ -54,11 +55,11 @@ class JsonPathParser:
         self, debug: bool | None = None, lexer_class: type[JsonPathLexer] | None = None
     ) -> None:
         if debug is not None:
-            msg = (
-                "The `debug` parameter is deprecated. "
-                "It no longer has any effect and will be removed in v2.0.0."
+            warning = get_v2_deprecation_warning(
+                "V2DEP09",
+                "The `debug` parameter is deprecated. It no longer has any effect.",
             )
-            warnings.warn(msg, DeprecationWarning, stacklevel=2)
+            warnings.warn(warning, stacklevel=2)
 
         self.lexer_class = (
             lexer_class or JsonPathLexer
@@ -123,14 +124,14 @@ class JsonPathParser:
             p[0] = WhereNot(left, right)
         elif op == "|":
             _warn_about_deprecated_syntax(
-                "The `|` (union) operator is deprecated. "
-                "It will be removed in version 2.0.0."
+                "V2DEP01",
+                "The `|` (union) operator is deprecated.",
             )
             p[0] = _Union(left, right)
         elif op == "&":
             _warn_about_deprecated_syntax(
-                "The `&` (intersection) operator is deprecated. "
-                "It will be removed in version 2.0.0."
+                "V2DEP02",
+                "The `&` (intersection) operator is deprecated.",
             )
             p[0] = _Intersect(left, right)
 

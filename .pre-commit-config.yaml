@@ -88,3 +88,9 @@ repos:
         entry: python assets/generate_ply_tables.py
         pass_filenames: false
         files: ^(src/jsonpath_ng/(lexer|parser|ext/parser)\.py|assets/generate_ply_tables\.py)$
+      - id: check-v2-deprecation-ids
+        name: Check that the V2DEP deprecation IDs are sequential, documented, and linked correctly
+        language: system
+        entry: python assets/check_v2_deprecation_ids.py
+        pass_filenames: false
+        files: ^(src/jsonpath_ng/.*\.py|docs/.*\.rst|assets/check_v2_deprecation_ids\.py)$

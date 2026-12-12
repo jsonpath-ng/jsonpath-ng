@@ -57,5 +57,17 @@ html_theme_options = {
     "github_count": False,
 }
 
+# Alabaster's default sidebars, plus the headings of the current page.
+html_sidebars = {
+    "**": [
+        "about.html",
+        "searchfield.html",
+        "localtoc.html",
+        "navigation.html",
+        "relations.html",
+        "donate.html",
+    ],
+}
+
 # Don't copy source .rst files into the built documentation.
 html_copy_source = False
