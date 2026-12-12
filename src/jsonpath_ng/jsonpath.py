@@ -7,7 +7,8 @@ import typing
 import warnings
 
 from jsonpath_ng._deprecations import _DEPRECATED_CLASS_NAMES
-from jsonpath_ng._deprecations import _deprecated_class_message
+from jsonpath_ng._deprecations import _deprecated_class_warning
+from jsonpath_ng._deprecations import get_v2_deprecation_warning
 from jsonpath_ng.exceptions import JSONPathError
 
 # Get logger name
@@ -834,12 +835,12 @@ class Fields(JSONPath):
     def __init__(self, *fields: str) -> None:
         self._deprecated_wildcard_use = "*" in fields
         if self._deprecated_wildcard_use:
-            msg = (
+            warning = get_v2_deprecation_warning(
+                "V2DEP06",
                 "Using `Fields('*')` as a wildcard is deprecated. "
-                "In version 2.0.0, `Fields('*')` will select only a field named `*`. "
-                "Use `Wildcard()` to select every child."
+                "Use `Wildcard()` to select every child.",
             )
-            warnings.warn(msg, DeprecationWarning, stacklevel=2)
+            warnings.warn(warning, stacklevel=2)
         self.fields = fields
 
     @classmethod
@@ -1211,12 +1212,12 @@ class Slice(JSONPath):
     ) -> None:
         self._deprecated_wildcard_use = start is None and end is None and step is None
         if self._deprecated_wildcard_use:
-            msg = (
-                "A `Slice()` with no parameters will select the members of an object. "
-                "In version 2.0.0, `Slice()` will only select items from arrays. "
-                "Use `Wildcard()` to select every child."
+            warning = get_v2_deprecation_warning(
+                "V2DEP07",
+                "A `Slice()` with no parameters is deprecated. "
+                "Use `Wildcard()` to select every child.",
             )
-            warnings.warn(msg, DeprecationWarning, stacklevel=2)
+            warnings.warn(warning, stacklevel=2)
         self.start = start
         self.end = end
         self.step = step
@@ -1403,6 +1404,6 @@ def _clean_list_keys(struct_: Container) -> Container:
 
 def __getattr__(name: str) -> typing.Any:
     if name in _DEPRECATED_CLASS_NAMES:
-        warnings.warn(_deprecated_class_message(name), DeprecationWarning, stacklevel=2)
+        warnings.warn(_deprecated_class_warning(name), stacklevel=2)
         return globals()[f"_{name}"]
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

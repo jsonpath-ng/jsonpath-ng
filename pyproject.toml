@@ -40,6 +40,7 @@ coverage = [
 test = [
     { include-group = "coverage" },
     "hypothesis",
+    "pyfakefs",
     "pytest",
     "pytest-codspeed",
     "pytest-randomly",
@@ -64,6 +65,7 @@ parallel = true
 branch = true
 source = [
     "jsonpath_ng",
+    "assets",
     "tests",
 ]
 omit = [

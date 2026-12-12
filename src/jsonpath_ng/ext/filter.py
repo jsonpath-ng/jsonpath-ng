@@ -24,6 +24,7 @@ from .. import Index
 from .. import JSONPath
 from .. import Root
 from .. import This
+from .._deprecations import get_v2_deprecation_warning
 from ..jsonpath import FilterFunction
 from .arithmetic import Operation
 
@@ -161,11 +162,11 @@ class Filter(JSONPath):
     def __init__(self, expressions: t.Iterable[JSONPath]) -> None:
         self.expressions = list(expressions)
         if not self.expressions:
-            msg = (
-                "Creating a Filter with no expressions is deprecated. "
-                "It will raise an exception in version 2.0.0."
+            warning = get_v2_deprecation_warning(
+                "V2DEP08",
+                "Creating a Filter with no expressions is deprecated.",
             )
-            warnings.warn(msg, DeprecationWarning, stacklevel=2)
+            warnings.warn(warning, stacklevel=2)
 
     def _references_root(self) -> bool:
         """Identify whether the filter expressions reference the root identifier."""
