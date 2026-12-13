@@ -8,10 +8,10 @@ These two expressions are equal:
 
 ..  code-block:: pycon
 
-    >>> import jsonpath_ng
+    >>> import jsonpath_ng.parser
     >>> from jsonpath_ng.jsonpath import Child, Fields, Index, Root
     >>> built = Child(Child(Root(), Fields("a")), Index(0))
-    >>> built == jsonpath_ng.parse("$.a[0]")
+    >>> built == jsonpath_ng.parser.parse("$.a[0]")
     True
     >>> str(built)
     '$.a.[0]'

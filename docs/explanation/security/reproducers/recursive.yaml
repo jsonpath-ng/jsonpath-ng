@@ -1,0 +1,4 @@
+# A document that contains itself.
+root: &root
+  name: loop
+  self: *root

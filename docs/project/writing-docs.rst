@@ -88,8 +88,8 @@ For example:
 
     ..  code-block:: pycon
 
-        >>> import jsonpath_ng
-        >>> expression = jsonpath_ng.parse(
+        >>> import jsonpath_ng.parser
+        >>> expression = jsonpath_ng.parser.parse(
         ...     "$.a"
         ... )
         >>> [match.value for match in expression.find({"a": 1})]
@@ -99,8 +99,8 @@ The code block will render like this:
 
 ..  code-block:: pycon
 
-    >>> import jsonpath_ng
-    >>> expression = jsonpath_ng.parse(
+    >>> import jsonpath_ng.parser
+    >>> expression = jsonpath_ng.parser.parse(
     ...     "$.a"
     ... )
     >>> [match.value for match in expression.find({"a": 1})]
