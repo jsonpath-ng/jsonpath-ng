@@ -257,8 +257,8 @@ class IteratorToTokenStream:
 parse.__doc__ = """
     Parse a JSONPath string into an expression.
 
-    This parser understands the core syntax,
-    which does not include filters, arithmetic, or the other extensions
+    This parser does not understand filters, arithmetic,
+    or the other extensions
     that :func:`jsonpath_ng.ext.parse` understands.
 
     :param string: The JSONPath string to parse.

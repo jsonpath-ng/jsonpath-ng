@@ -35,7 +35,7 @@ class JSONPath:
     """
     The base class of every JSONPath expression.
 
-    :func:`jsonpath_ng.parse` and :func:`jsonpath_ng.ext.parse`
+    :func:`jsonpath_ng.parser.parse` and :func:`jsonpath_ng.ext.parse`
     return instances of its subclasses,
     and an expression can also be built by combining those subclasses.
 

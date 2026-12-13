@@ -15,6 +15,13 @@ repos:
       - id: "check-added-large-files"
       - id: "check-merge-conflict"
       - id: "check-yaml"
+        exclude: "^docs/explanation/security/reproducers/recursive\\.yaml$"
+      # This file is deliberately recursive, which the strict check rejects.
+      - id: "check-yaml"
+        alias: "check-yaml-recursive"
+        name: "check yaml (recursive reproducer)"
+        args: ["--unsafe"]
+        files: "^docs/explanation/security/reproducers/recursive\\.yaml$"
       - id: "end-of-file-fixer"
       - id: "mixed-line-ending"
         args:

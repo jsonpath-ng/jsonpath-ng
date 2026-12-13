@@ -98,10 +98,10 @@ For other cases, the functionality can be replicated using two JSONPath queries:
 ..  code-block:: python
 
     # Deprecated
-    jsonpath_ng.parse("(a.b) | (c.d)").find(data)
+    jsonpath_ng.parser.parse("(a.b) | (c.d)").find(data)
 
     # Supported
-    jsonpath_ng.parse("$.a.b").find(data) + jsonpath_ng.parse("$.c.d").find(data)
+    jsonpath_ng.parser.parse("$.a.b").find(data) + jsonpath_ng.parser.parse("$.c.d").find(data)
 
 
 The ``|`` operator binds more tightly than ``.``, so:

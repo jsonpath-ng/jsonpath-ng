@@ -364,7 +364,7 @@ def parse(path: str, debug: bool | None = None) -> JSONPath:
     """
     Parse a JSONPath string into an expression, including the extensions.
 
-    This parser understands everything that :func:`jsonpath_ng.parse` does,
+    This parser understands everything that :func:`jsonpath_ng.parser.parse` does,
     and also filters, arithmetic, and named operators.
 
     :param path: The JSONPath string to parse.

@@ -35,7 +35,8 @@ Basic examples:
 
 ..  code:: pycon
 
-    >>> from jsonpath_ng import jsonpath, parse
+    >>> from jsonpath_ng import jsonpath
+    >>> from jsonpath_ng.parser import parse
 
     # A robust parser, not just a regex. (Makes powerful extensions possible; see below)
     >>> jsonpath_expr = parse('foo[*].baz')

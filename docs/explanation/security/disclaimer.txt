@@ -1,0 +1,14 @@
+..  admonition:: Disclaimer
+    :class: warning
+
+    This page offers general guidance.
+    It is not an exhaustive reference.
+
+    jsonpath-ng contributors make no promise, guarantee, warranty,
+    or representation of any kind, express or implied,
+    that this page is accurate, complete, or current,
+    that it is suitable for any particular purpose,
+    or that following it will make an application secure.
+
+    You are solely responsible for assessing the risks to your application,
+    for securing it, and for testing the result.

@@ -44,6 +44,7 @@ test = [
     "pytest",
     "pytest-codspeed",
     "pytest-randomly",
+    "pyyaml",
 ]
 pyinstaller = [
     "pyinstaller",
