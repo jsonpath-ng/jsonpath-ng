@@ -11,3 +11,4 @@ Descriptions of the jsonpath-ng parsers, expressions, and exceptions.
     api
     expressions
     exceptions
+    syntax
