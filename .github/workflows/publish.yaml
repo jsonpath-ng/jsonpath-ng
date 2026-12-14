@@ -11,8 +11,6 @@ permissions: {}
 env:
   PYTHON_VERSION: '3.14'
   UV_VERSION: '0.13.5'
-  BUILD_VERSION: '1.6.1'
-  SETUPTOOLS_VERSION: '84.0.0'
 
 jobs:
   build:
@@ -58,10 +56,12 @@ jobs:
 
       - name: 'Build packages'
         run: |
-          uv run --no-project \
-            --with "build==${{ env.BUILD_VERSION }}" \
-            --with "setuptools==${{ env.SETUPTOOLS_VERSION }}" \
-            -m build --no-isolation -o dist/
+          uv venv --python "${PYTHON_VERSION}" "${RUNNER_TEMP}/build-venv"
+          uv pip install \
+            --python "${RUNNER_TEMP}/build-venv" \
+            --require-hashes \
+            --requirement requirements/build/requirements-build.txt
+          "${RUNNER_TEMP}/build-venv/bin/python" -m build --no-isolation -o dist/
 
       - name: 'Upload artifact'
         id: 'upload-artifact'

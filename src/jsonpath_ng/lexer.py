@@ -10,6 +10,7 @@ import jsonpath_ng._ply.lex
 # PLY imports the pre-generated table by name, which is invisible to PyInstaller.
 # Import it explicitly so that it's included in bundles.
 import jsonpath_ng._ply_tables.lexer_table  # noqa: F401
+from jsonpath_ng._deprecations import get_v2_deprecation_warning
 from jsonpath_ng.exceptions import JsonPathLexerError
 
 if typing.TYPE_CHECKING:
@@ -30,11 +31,11 @@ class JsonPathLexer:
 
     def __init__(self, debug: bool | None = None) -> None:
         if debug is not None:
-            msg = (
-                "The `debug` parameter is deprecated. "
-                "It no longer has any effect and will be removed in version 2.0.0."
+            warning = get_v2_deprecation_warning(
+                "V2DEP09",
+                "The `debug` parameter is deprecated. It no longer has any effect.",
             )
-            warnings.warn(msg, DeprecationWarning, stacklevel=2)
+            warnings.warn(warning, stacklevel=2)
 
     def tokenize(self, string: str) -> typing.Iterator[_Token]:
         """

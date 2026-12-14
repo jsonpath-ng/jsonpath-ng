@@ -7,12 +7,15 @@ import jsonpath_ng
 import jsonpath_ng.ext
 import jsonpath_ng.ext.parser as parser
 import jsonpath_ng.jsonpath
+from jsonpath_ng._deprecations import get_v2_deprecation_warning
 from jsonpath_ng.ext.filter import Filter
 from jsonpath_ng.jsonpath import Child
 from jsonpath_ng.jsonpath import Fields
 from jsonpath_ng.jsonpath import Root
 from jsonpath_ng.jsonpath import Slice
 from jsonpath_ng.jsonpath import Wildcard
+from jsonpath_ng.lexer import JsonPathLexer
+from jsonpath_ng.parser import JsonPathParser
 from tests.helpers import assert_value_equality
 
 
@@ -401,3 +404,79 @@ def test_internal_slices_never_trigger_the_deprecation(recwarn):
     path.filter(lambda value: False, [1, 2])
 
     assert not recwarn.list
+
+
+def test_get_v2_deprecation_warning():
+    warning = get_v2_deprecation_warning("V2DEP01", "Thing is deprecated.")
+
+    assert type(warning) is DeprecationWarning
+    assert str(warning) == (
+        "V2DEP01: Thing is deprecated. "
+        "See https://jsonpath-ng.rtfd.io/en/latest/how-to/upgrade-to-v2/#v2dep01 "
+        "for more information. "
+        "It will be removed in version 2.0.0."
+    )
+
+
+@pytest.mark.parametrize(
+    "trigger",
+    [
+        pytest.param(lambda: JsonPathLexer(debug=False), id="lexer"),
+        pytest.param(lambda: parser.ExtendedJsonPathLexer(debug=False), id="ext-lexer"),
+        pytest.param(lambda: JsonPathParser(debug=False), id="parser"),
+        pytest.param(
+            lambda: parser.ExtendedJsonPathParser(debug=False), id="ext-parser"
+        ),
+        pytest.param(lambda: jsonpath_ng.ext.parse("$.a", debug=False), id="ext-parse"),
+    ],
+)
+def test_debug_deprecation_is_attributed_to_the_caller(trigger):
+    with pytest.warns(DeprecationWarning) as record:
+        trigger()
+
+    assert record[0].filename == __file__
+
+
+@pytest.mark.parametrize(
+    "dep_id, trigger",
+    [
+        pytest.param("V2DEP01", lambda: jsonpath_ng.parse("a | b"), id="pipe"),
+        pytest.param("V2DEP02", lambda: jsonpath_ng.parse("a & b"), id="ampersand"),
+        pytest.param("V2DEP03", lambda: jsonpath_ng.Union, id="union"),
+        pytest.param("V2DEP03", lambda: jsonpath_ng.jsonpath.Intersect, id="intersect"),
+        pytest.param(
+            "V2DEP04",
+            lambda: jsonpath_ng.ext.parse("$[?@.a == 1 & @.b == 1]"),
+            id="filter-ampersand",
+        ),
+        pytest.param(
+            "V2DEP05",
+            lambda: jsonpath_ng.ext.parse("$[?@.a == foo]"),
+            id="bare-word",
+        ),
+        pytest.param("V2DEP06", lambda: Fields("*"), id="fields-star"),
+        pytest.param("V2DEP07", lambda: Slice(), id="empty-slice"),
+        pytest.param("V2DEP08", lambda: Filter([]), id="empty-filter"),
+        pytest.param("V2DEP09", lambda: JsonPathLexer(debug=True), id="lexer-debug"),
+        pytest.param("V2DEP09", lambda: JsonPathParser(debug=True), id="parser-debug"),
+        pytest.param(
+            "V2DEP09", lambda: jsonpath_ng.ext.parse("$.a", debug=True), id="ext-debug"
+        ),
+        pytest.param("V2DEP10", lambda: parser.ExtentedJsonPathParser, id="extented"),
+        pytest.param("V2DEP11", lambda: jsonpath_ng.__version__, id="version"),
+    ],
+)
+def test_deprecation_warnings_have_an_id_and_a_link(dep_id, trigger):
+    with pytest.warns(DeprecationWarning) as record:
+        trigger()
+
+    assert len(record) == 1
+    message = str(record[0].message)
+    assert message.startswith(f"{dep_id}: ")
+    url = (
+        f"https://jsonpath-ng.rtfd.io/en/latest/how-to/upgrade-to-v2/#{dep_id.lower()}"
+    )
+    assert (
+        f" See {url} for more information. It will be removed in version 2.0.0."
+        in message
+    )

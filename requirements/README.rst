@@ -16,16 +16,21 @@ with purpose-specific dependencies listed.
 How it's used
 =============
 
-Tox is configured to use the exported ``requirements.txt`` files as needed.
-In addition, Read the Docs is configured to use ``requirements/docs/requirements.txt``.
+Tox is configured to use the exported ``requirements*.txt`` files as needed.
+
+Read the Docs is configured to use ``requirements/docs/requirements.txt``.
 This helps ensure reproducible documentation builds.
+
+The GitHub Actions publishing workflow uses ``requirements/build/requirements-build.txt``
+to install build dependencies, which helps ensure reproducible package builds
+and protects release builds against tampered packages.
 
 
 How it's updated
 ================
 
 A tox label, ``update``, ensures that dependencies can be easily updated,
-and that ``requirements.txt`` files are consistently re-exported.
+and that ``requirements*.txt`` files are consistently re-exported.
 
 This can be invoked by running:
 
@@ -38,13 +43,9 @@ How to add dependencies
 =======================
 
 New dependencies can be added to a given subdirectory's ``pyproject.toml``
-by either manually modifying the file, or by running a command like:
+by manually modifying the file.
 
-..  code-block::
-
-    poetry add --lock --directory "requirements/$DIR" $DEPENDENCY_NAME
-
-Either way, the dependencies must be re-exported:
+Then, the dependencies must be recalculated and exported:
 
 ..  code-block::
 

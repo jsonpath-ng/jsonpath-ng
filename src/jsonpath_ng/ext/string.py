@@ -31,7 +31,7 @@ _SUB_PARTS = re.compile(r"(.*)/,\s+(.*)")
 
 
 class Sub(This):
-    """Regex substituor
+    """Regex substitutor
 
     Concrete syntax is '`sub(/regex/, repl)`'
     """

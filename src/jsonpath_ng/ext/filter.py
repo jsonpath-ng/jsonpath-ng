@@ -24,6 +24,7 @@ from .. import Index
 from .. import JSONPath
 from .. import Root
 from .. import This
+from .._deprecations import get_v2_deprecation_warning
 from ..jsonpath import FilterFunction
 from .arithmetic import Operation
 
@@ -147,6 +148,10 @@ def _query_to_str(path: t.Any, leading: bool = True) -> str:
     if isinstance(path, Operation):
         left = _query_to_str(path.left)
         right = _query_to_str(path.right)
+        if isinstance(path.left, Operation):
+            left = f"({left})"
+        if isinstance(path.right, Operation):
+            right = f"({right})"
         return f"{left} {path.op_symbol} {right}"
     return str(path)
 
@@ -157,11 +162,11 @@ class Filter(JSONPath):
     def __init__(self, expressions: t.Iterable[JSONPath]) -> None:
         self.expressions = list(expressions)
         if not self.expressions:
-            msg = (
-                "Creating a Filter with no expressions is deprecated. "
-                "It will raise an exception in version 2.0.0."
+            warning = get_v2_deprecation_warning(
+                "V2DEP08",
+                "Creating a Filter with no expressions is deprecated.",
             )
-            warnings.warn(msg, DeprecationWarning, stacklevel=2)
+            warnings.warn(warning, stacklevel=2)
 
     def _references_root(self) -> bool:
         """Identify whether the filter expressions reference the root identifier."""

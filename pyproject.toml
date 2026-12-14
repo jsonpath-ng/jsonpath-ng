@@ -1,10 +1,11 @@
 [build-system]
-requires = ["setuptools >= 77.0.3"]
-build-backend = "setuptools.build_meta"
+# hatchling 1.27.0 is the first release to support PEP 639 license metadata.
+requires = ["hatchling >= 1.27.0"]
+build-backend = "hatchling.build"
 
 [project]
 name = "jsonpath-ng"
-version = "1.17.0"
+version = "1.18.0"
 description="A final implementation of JSONPath for Python that aims to be standard compliant, including arithmetic and binary comparison operators and providing clear AST for metaprogramming."
 authors = [
     {name = "Kurt McKee", email = "contactme@kurtmckee.org"},
@@ -39,9 +40,11 @@ coverage = [
 test = [
     { include-group = "coverage" },
     "hypothesis",
+    "pyfakefs",
     "pytest",
     "pytest-codspeed",
     "pytest-randomly",
+    "pyyaml",
 ]
 pyinstaller = [
     "pyinstaller",
@@ -63,6 +66,7 @@ parallel = true
 branch = true
 source = [
     "jsonpath_ng",
+    "assets",
     "tests",
 ]
 omit = [
@@ -90,6 +94,19 @@ fail_under = 90
 max-line-length = 80
 extend-select = ["B950"]
 extend-ignore = ["E203", "E501", "E701"]
+
+
+# hatch
+# -----
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/assets",
+    "/src",
+    "/tests",
+    "/LICENSE",
+    "/README.rst",
+]
 
 
 # isort
@@ -133,9 +150,13 @@ module = [
 strict = true
 testpaths = [
     "tests",
+    "docs",
+    "README.rst",
 ]
 addopts = [
     "--color=yes",
+    # Run the interactive examples in the documentation.
+    "--doctest-glob=*.rst",
     # Building executables is slow; run these with `-m pyinstaller` instead.
     "-m=not pyinstaller",
 ]

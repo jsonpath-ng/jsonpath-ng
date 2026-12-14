@@ -15,6 +15,13 @@ repos:
       - id: "check-added-large-files"
       - id: "check-merge-conflict"
       - id: "check-yaml"
+        exclude: "^docs/explanation/security/reproducers/recursive\\.yaml$"
+      # This file is deliberately recursive, which the strict check rejects.
+      - id: "check-yaml"
+        alias: "check-yaml-recursive"
+        name: "check yaml (recursive reproducer)"
+        args: ["--unsafe"]
+        files: "^docs/explanation/security/reproducers/recursive\\.yaml$"
       - id: "end-of-file-fixer"
       - id: "mixed-line-ending"
         args:
@@ -59,6 +66,7 @@ repos:
   - repo: "https://github.com/python-jsonschema/check-jsonschema"
     rev: "12e63946db2c5cfcc9030fac21c3883ba88c6ed8"  # frozen: 0.38.0
     hooks:
+      - id: "check-citation-file-format"
       - id: "check-dependabot"
 
   - repo: "https://github.com/rhysd/actionlint"
@@ -73,6 +81,11 @@ repos:
     hooks:
       - id: "zizmor"
 
+  - repo: "https://github.com/sphinx-contrib/sphinx-lint"
+    rev: "c883505f64b59c3c5c9375191e4ad9f98e727ccd"  # frozen: v1.0.2
+    hooks:
+      - id: "sphinx-lint"
+
   - repo: local
     hooks:
       - id: generate-ply-tables
@@ -82,3 +95,9 @@ repos:
         entry: python assets/generate_ply_tables.py
         pass_filenames: false
         files: ^(src/jsonpath_ng/(lexer|parser|ext/parser)\.py|assets/generate_ply_tables\.py)$
+      - id: check-v2-deprecation-ids
+        name: Check that the V2DEP deprecation IDs are sequential, documented, and linked correctly
+        language: system
+        entry: python assets/check_v2_deprecation_ids.py
+        pass_filenames: false
+        files: ^(src/jsonpath_ng/.*\.py|docs/.*\.rst|assets/check_v2_deprecation_ids\.py)$

@@ -26,6 +26,7 @@ from .. import This
 from .. import lexer
 from .. import parser
 from .._deprecations import _warn_about_deprecated_syntax
+from .._deprecations import get_v2_deprecation_warning
 
 # PLY imports the pre-generated tables by name, which is invisible to PyInstaller.
 # Import them explicitly so that they're included in bundles.
@@ -189,9 +190,9 @@ class ExtendedJsonPathParser(parser.JsonPathParser):
                 # RFC 9535 has no unquoted strings; `jsonpath-ng` has always
                 # treated a bare word as the string of the same name.
                 _warn_about_deprecated_syntax(
+                    "V2DEP05",
                     "An unquoted word as a comparison operand is deprecated. "
-                    "Support for unquoted words will be removed in version 2.0.0. "
-                    f"Write `{right!r}` instead."
+                    f"Write `{right!r}` instead.",
                 )
             if p.slice[3].type == "NULL":
                 # The literal `null` compares as JSON null, which `Expression`
@@ -300,9 +301,7 @@ class ExtendedJsonPathParser(parser.JsonPathParser):
     def p_and_expressions_ampersand(self, p: _ExtProduction) -> None:
         "and_expressions : and_expressions '&' operand"
         _warn_about_deprecated_syntax(
-            "The `&` operator in filters is deprecated. "
-            "It will be removed in version 2.0.0. "
-            "Use `&&` instead."
+            "V2DEP04", "The `&` operator in filters is deprecated. Use `&&` instead."
         )
         p[0] = typing.cast(list[JSONPath], p[1]) + typing.cast(list[JSONPath], p[3])
 
@@ -362,16 +361,37 @@ class ExtendedJsonPathParser(parser.JsonPathParser):
 
 
 def parse(path: str, debug: bool | None = None) -> JSONPath:
+    """
+    Parse a JSONPath string into an expression, including the extensions.
+
+    This parser understands everything that :func:`jsonpath_ng.parser.parse` does,
+    and also filters, arithmetic, and named operators.
+
+    :param path: The JSONPath string to parse.
+    :param debug: Deprecated and ignored.
+        A :exc:`DeprecationWarning` will be issued if this parameter is used.
+    :returns: The expression, which can be evaluated
+        with :meth:`~jsonpath_ng.jsonpath.JSONPath.find`,
+        :meth:`~jsonpath_ng.jsonpath.JSONPath.update`,
+        and :meth:`~jsonpath_ng.jsonpath.JSONPath.filter`.
+    :raises ~jsonpath_ng.exceptions.JsonPathLexerError:
+        If ``path`` contains text
+        that is not part of the syntax, such as an unterminated quoted name.
+    :raises ~jsonpath_ng.exceptions.JsonPathParserError:
+        If ``path`` is made of valid tokens
+        in an order that is not valid, such as ``$.a.``.
+    """
+
     return ExtendedJsonPathParser(debug=debug).parse(path)
 
 
 def __getattr__(name: str) -> object:
     if name == "ExtentedJsonPathParser":
-        msg = (
+        warning = get_v2_deprecation_warning(
+            "V2DEP10",
             "ExtentedJsonPathParser is a deprecated name. "
-            "It will be removed in version 2.0.0. "
-            "Please use 'ExtendedJsonPathParser' instead."
+            "Please use 'ExtendedJsonPathParser' instead.",
         )
-        warnings.warn(msg, DeprecationWarning, stacklevel=2)
+        warnings.warn(warning, stacklevel=2)
         return ExtendedJsonPathParser
     raise AttributeError(f"Module {__name__!r} has no attribute {name}")

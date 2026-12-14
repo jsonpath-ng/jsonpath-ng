@@ -1,4 +1,4 @@
-﻿Internet Engineering Task Force (IETF)                   S. Gössner, Ed.
+Internet Engineering Task Force (IETF)                   S. Gössner, Ed.
 Request for Comments: 9535                       Fachhochschule Dortmund
 Category: Standards Track                             G. Normington, Ed.
 ISSN: 2070-1721

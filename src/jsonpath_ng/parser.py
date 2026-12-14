@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 import sys
 import typing
-import warnings
 
 import jsonpath_ng._ply.yacc
 
@@ -54,11 +53,13 @@ class JsonPathParser:
         self, debug: bool | None = None, lexer_class: type[JsonPathLexer] | None = None
     ) -> None:
         if debug is not None:
-            msg = (
-                "The `debug` parameter is deprecated. "
-                "It no longer has any effect and will be removed in v2.0.0."
+            # Subclasses reach this code through `super().__init__()`,
+            # so a fixed `stacklevel` would blame jsonpath-ng's own code.
+            # Blame the first caller outside of jsonpath-ng instead.
+            _warn_about_deprecated_syntax(
+                "V2DEP09",
+                "The `debug` parameter is deprecated. It no longer has any effect.",
             )
-            warnings.warn(msg, DeprecationWarning, stacklevel=2)
 
         self.lexer_class = (
             lexer_class or JsonPathLexer
@@ -123,14 +124,14 @@ class JsonPathParser:
             p[0] = WhereNot(left, right)
         elif op == "|":
             _warn_about_deprecated_syntax(
-                "The `|` (union) operator is deprecated. "
-                "It will be removed in version 2.0.0."
+                "V2DEP01",
+                "The `|` (union) operator is deprecated.",
             )
             p[0] = _Union(left, right)
         elif op == "&":
             _warn_about_deprecated_syntax(
-                "The `&` (intersection) operator is deprecated. "
-                "It will be removed in version 2.0.0."
+                "V2DEP02",
+                "The `&` (intersection) operator is deprecated.",
             )
             p[0] = _Intersect(left, right)
 
@@ -248,6 +249,30 @@ class IteratorToTokenStream:
             return next(self.iterator)
         except StopIteration:
             return None
+
+
+# PLY orders the productions by line number, across modules.
+# Documenting `parse()` in-place would shift every production below it,
+# so the docstring is attached here, after the last production.
+parse.__doc__ = """
+    Parse a JSONPath string into an expression.
+
+    This parser does not understand filters, arithmetic,
+    or the other extensions
+    that :func:`jsonpath_ng.ext.parse` understands.
+
+    :param string: The JSONPath string to parse.
+    :returns: The expression, which can be evaluated
+        with :meth:`~jsonpath_ng.jsonpath.JSONPath.find`,
+        :meth:`~jsonpath_ng.jsonpath.JSONPath.update`,
+        and :meth:`~jsonpath_ng.jsonpath.JSONPath.filter`.
+    :raises ~jsonpath_ng.exceptions.JsonPathLexerError:
+        If ``string`` contains text
+        that is not part of the syntax, such as an unterminated quoted name.
+    :raises ~jsonpath_ng.exceptions.JsonPathParserError:
+        If ``string`` is made of valid tokens
+        in an order that is not valid, such as ``$.a.``.
+    """
 
 
 if __name__ == "__main__":

@@ -28,8 +28,15 @@ html_show_sphinx = False
 nitpicky = True
 
 extensions = [
+    "sphinx.ext.autodoc",
     "sphinx_issues",
 ]
+
+# `sphinx.ext.autodoc` configuration
+# ----------------------------------
+
+# Document members in the order they appear in the source code.
+autodoc_member_order = "bysource"
 
 # `sphinx_issues` configuration
 # -----------------------------
@@ -48,6 +55,18 @@ html_theme_options = {
     "github_button": True,
     "github_type": "star",
     "github_count": False,
+}
+
+# Alabaster's default sidebars, plus the headings of the current page.
+html_sidebars = {
+    "**": [
+        "about.html",
+        "searchfield.html",
+        "localtoc.html",
+        "navigation.html",
+        "relations.html",
+        "donate.html",
+    ],
 }
 
 # Don't copy source .rst files into the built documentation.

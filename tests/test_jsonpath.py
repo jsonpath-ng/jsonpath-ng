@@ -633,3 +633,30 @@ def test_find_or_create_negative_index(parse, path, data, expected_values):
     results = parse(path).find_or_create(data)
     assert_value_equality(results, expected_values)
     assert data == original
+
+
+@pytest.mark.parametrize("parse", [base_parse, ext_parse], ids=["base", "ext"])
+@pytest.mark.parametrize("operator", ["where", "wherenot"])
+@pytest.mark.parametrize("present", [False, True])
+def test_where_grouped_right_child_roundtrip(parse, operator, present):
+    value = {"b": {"c": 7} if present else {}, "c": 11}
+    data = {"a": value}
+    original = copy.deepcopy(data)
+    query = parse(f"a {operator} (b.c)")
+    replay = parse(str(query))
+    expected = present if operator == "where" else not present
+    for expression in (query, replay):
+        matches = expression.find(data)
+        assert len(matches) == int(expected)
+        if expected:
+            assert matches[0].value is value
+    assert replay == query
+    assert data == original
+
+
+@pytest.mark.parametrize("parse", [base_parse, ext_parse], ids=["base", "ext"])
+@pytest.mark.parametrize("operator", ["where", "wherenot"])
+def test_where_simple_right_roundtrip(parse, operator):
+    query = parse(f"a {operator} b")
+    assert str(query) == f"a {operator} b"
+    assert parse(str(query)) == query
