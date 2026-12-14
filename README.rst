@@ -1,339 +1,40 @@
-Python JSONPath Next-Generation
-===============================
+jsonpath-ng
+===========
 
-An implementation of JSONPath for Python that aims to be standards compliant,
-as defined in `RFC 9535`_.
+jsonpath-ng is a JSONPath library for Python
+that aims to be standards compliant, as defined in `RFC 9535`_.
 
-This packages merges both `jsonpath-rw`_ and `jsonpath-rw-ext`_ and
-provides several AST API enhancements, such as the ability to update or remove nodes in the tree.
+---------------------------------------------------------------------------
 
-About
------
+jsonpath-ng selects values from JSON-like data, and it can update and remove them.
+Its expressions are first-class objects
+that are easy to analyze, transform, parse, print, and extend.
 
-This library provides a robust and significantly extended implementation
-of JSONPath for Python.
+Install it with pip:
 
-This library differs from other JSONPath implementations in that it is a
-full *language* implementation, meaning the JSONPath expressions are
-first class objects, easy to analyze, transform, parse, print, and
-extend.
+..  code-block:: shell
 
-Quick Start
------------
+    pip install --upgrade jsonpath-ng
 
-To install, use pip:
-
-..  code:: bash
-
-    $ pip install --upgrade jsonpath-ng
-
-
-Usage
------
-
-Basic examples:
+Then select values from a document:
 
 ..  code:: pycon
 
-    >>> from jsonpath_ng import jsonpath
-    >>> from jsonpath_ng.parser import parse
-
-    # A robust parser, not just a regex. (Makes powerful extensions possible; see below)
-    >>> jsonpath_expr = parse('foo[*].baz')
-
-    # Extracting values is easy
-    >>> [match.value for match in jsonpath_expr.find({'foo': [{'baz': 1}, {'baz': 2}]})]
+    >>> data = {"foo": [{"baz": 1}, {"baz": 2}]}
+    >>> import jsonpath_ng.parser
+    >>> expression = jsonpath_ng.parser.parse("foo[*].baz")
+    >>> [match.value for match in expression.find(data)]
     [1, 2]
 
-    # Matches remember where they came from
-    >>> [str(match.full_path) for match in jsonpath_expr.find({'foo': [{'baz': 1}, {'baz': 2}]})]
-    ['foo.[0].baz', 'foo.[1].baz']
 
-    # Modifying values matching the path
-    >>> jsonpath_expr.update( {'foo': [{'baz': 1}, {'baz': 2}]}, 3)
-    {'foo': [{'baz': 3}, {'baz': 3}]}
+Documentation
+-------------
 
-    # Modifying one of the values matching the path
-    >>> matches = jsonpath_expr.find({'foo': [{'baz': 1}, {'baz': 2}]})
-    >>> matches[0].full_path.update( {'foo': [{'baz': 1}, {'baz': 2}]}, 3)
-    {'foo': [{'baz': 3}, {'baz': 2}]}
+The `documentation`_ is hosted on Read the Docs.
 
-    # Removing all values matching a path
-    >>> jsonpath_expr.filter(lambda d: True, {'foo': [{'baz': 1}, {'baz': 2}]})
-    {'foo': [{}, {}]}
-
-    # Removing values containing particular data matching path
-    >>> jsonpath_expr.filter(lambda d: d == 2, {'foo': [{'baz': 1}, {'baz': 2}]})
-    {'foo': [{'baz': 1}, {}]}
-
-    # And this can be useful for automatically providing ids for bits of data that do not have them (currently a global switch)
-    >>> jsonpath.auto_id_field = 'id'
-    >>> [match.value for match in parse('foo[*].id').find({'foo': [{'id': 'bizzle'}, {'baz': 3}]})]
-    ['foo.bizzle', 'foo.[1]']
-
-    # A handy extension: named operators like `parent`
-    >>> [match.value for match in parse('a.*.b.`parent`.c').find({'a': {'x': {'b': 1, 'c': 'number one'}, 'y': {'b': 2, 'c': 'number two'}}})]
-    ['number one', 'number two']
-
-    # You can also build expressions directly quite easily
-    >>> from jsonpath_ng.jsonpath import Fields
-    >>> from jsonpath_ng.jsonpath import Wildcard
-
-    >>> parse('foo[*].baz') == Fields('foo').child(Wildcard()).child(Fields('baz'))
-    True
-
-
-Using the extended parser:
-
-..  code:: pycon
-
-    >>> from jsonpath_ng.ext import parse
-    >>> jsonpath_expr = parse('foo[*].baz')
-
-
-JSONPath Syntax
----------------
-
-The JSONPath syntax supported by this library includes some additional features.
-In particular, some new operators such as ``where`` are available,
-and parentheses are used for grouping not for callbacks into Python,
-since with these changes the language is not trivially associative.
-Also, fields may be quoted whether or not they are contained in brackets.
-
-Atomic expressions:
-
-+-----------------------+---------------------------------------------------------------------------------------------+
-| Syntax                | Meaning                                                                                     |
-+=======================+=============================================================================================+
-| ``$``                 | The root object                                                                             |
-+-----------------------+---------------------------------------------------------------------------------------------+
-| ```this```            | The "current" object.                                                                       |
-+-----------------------+---------------------------------------------------------------------------------------------+
-| ```foo```             | More generally, this syntax allows "named operators" to extend JSONPath is arbitrary ways   |
-+-----------------------+---------------------------------------------------------------------------------------------+
-| *field*               | Specified field(s), described below                                                         |
-+-----------------------+---------------------------------------------------------------------------------------------+
-| ``[`` *field* ``]``   | Same as *field*                                                                             |
-+-----------------------+---------------------------------------------------------------------------------------------+
-| ``[`` *idx* ``]``     | Array access, described below (this is always unambiguous with field access)                |
-+-----------------------+---------------------------------------------------------------------------------------------+
-
-Jsonpath operators:
-
-+--------------------------------------+-----------------------------------------------------------------------------------+
-| Syntax                               | Meaning                                                                           |
-+======================================+===================================================================================+
-| *jsonpath1* ``.`` *jsonpath2*        | All nodes matched by *jsonpath2* starting at any node matching *jsonpath1*        |
-+--------------------------------------+-----------------------------------------------------------------------------------+
-| *jsonpath* ``[`` *whatever* ``]``    | Same as *jsonpath*\ ``.``\ *whatever*                                             |
-+--------------------------------------+-----------------------------------------------------------------------------------+
-| *jsonpath1* ``..`` *jsonpath2*       | All nodes matched by *jsonpath2* that descend from any node matching *jsonpath1*  |
-+--------------------------------------+-----------------------------------------------------------------------------------+
-| *jsonpath1* ``where`` *jsonpath2*    | Any nodes matching *jsonpath1* with a child matching *jsonpath2*                  |
-+--------------------------------------+-----------------------------------------------------------------------------------+
-| *jsonpath1* ``wherenot`` *jsonpath2* | Any nodes matching *jsonpath1* with a child not matching *jsonpath2*              |
-+--------------------------------------+-----------------------------------------------------------------------------------+
-
-Field specifiers ( *field* ):
-
-+-------------------------+-------------------------------------------------------------------------------------+
-| Syntax                  | Meaning                                                                             |
-+=========================+=====================================================================================+
-| ``fieldname``           | the field ``fieldname`` (from the "current" object)                                 |
-+-------------------------+-------------------------------------------------------------------------------------+
-| ``"fieldname"``         | same as above, for allowing special characters in the fieldname                     |
-+-------------------------+-------------------------------------------------------------------------------------+
-| ``'fieldname'``         | ditto                                                                               |
-+-------------------------+-------------------------------------------------------------------------------------+
-| ``*``                   | any field                                                                           |
-+-------------------------+-------------------------------------------------------------------------------------+
-| *field* ``,`` *field*   | either of the named fields                                                          |
-+-------------------------+-------------------------------------------------------------------------------------+
-
-Array specifiers ( *idx* ):
-
-+-------------------------------------------------------+------------------------------------------------------------+
-| Syntax                                                | Meaning                                                    |
-+=======================================================+============================================================+
-| ``[``\ *n*\ ``]``                                     | array index (may be comma-separated list)                  |
-+-------------------------------------------------------+------------------------------------------------------------+
-| ``[``\ *start*\ ``?:``\ *end*\ ``?:``\ *step*\ ``?]`` | array slicing; *start*, *end*, and *step* are all optional |
-+-------------------------------------------------------+------------------------------------------------------------+
-| ``[*]``                                               | any array index                                            |
-+-------------------------------------------------------+------------------------------------------------------------+
-
-Programmatic JSONPath
----------------------
-
-If you are programming in Python and would like a more robust way to
-create JSONPath expressions that does not depend on a parser, it is very
-easy to do so directly, and here are some examples:
-
--  ``Root()``
--  ``Slice(start=0, end=None, step=None)``
--  ``Fields('foo', 'bar')``
--  ``Index(42)``
--  ``Child(Fields('foo'), Index(42))``
--  ``Where(Wildcard(), Fields('subfield'))``
--  ``Descendants(jsonpath, jsonpath)``
-
-
-Extras
-------
-
--   *Path data*: The result of ``JsonPath.find`` provide detailed context
-    and path data so it is easy to traverse to parent objects, print full
-    paths to pieces of data, and generate automatic ids.
--   *Automatic Ids*: If you set ``jsonpath_ng.auto_id_field`` to a value
-    other than None, then for any piece of data missing that field, it
-    will be replaced by the JSONPath to it, giving automatic unique ids
-    to any piece of data. These ids will take into account any ids
-    already present as well.
--   *Named operators*: Instead of using ``@`` to reference the current
-    object, this library uses ```this```. In general, any string
-    contained in backquotes can be made to be a new operator, currently
-    by extending the library.
-
-
-Extensions
-----------
-
-To use the extensions below you must import from ``jsonpath_ng.ext``.
-
-+--------------+--------------------------------------------------+
-| name         | Example                                          |
-+==============+==================================================+
-| len          | - ``$.objects.`len```                            |
-+--------------+--------------------------------------------------+
-| keys         | - ``$.objects.`keys```                           |
-+--------------+--------------------------------------------------+
-| str          | - ``$.field.`str()```                            |
-+--------------+--------------------------------------------------+
-| sub          | - ``$.field.`sub(/foo\\+(.*)/, \\1)```           |
-|              | - ``$.field.`sub(/regex/, replacement)```        |
-+--------------+--------------------------------------------------+
-| split        | - ``$.field.`split(+, 2, -1)```                  |
-|              | - ``$.field.`split(",", *, -1)```                |
-|              | - ``$.field.`split(' ', -1, -1)```               |
-|              | - ``$.field.`split(sep, segment, maxsplit)```    |
-+--------------+--------------------------------------------------+
-| sorted       | - ``$.objects.`sorted```                         |
-|              | - ``$.objects[\\some_field]``                    |
-|              | - ``$.objects[\\some_field,/other_field]``       |
-+--------------+--------------------------------------------------+
-| filter       | - ``$.objects[?(@.some_field > 5)]``             |
-|              | - ``$.objects[?(@.some_field = "foobar")]``      |
-|              | - ``$.objects[?(@.some_field =~ "foobar")]``     |
-|              | - ``$.objects[?@.cow > 5 && @.cat < 2]``         |
-|              | - ``$.objects[?@.cow > 5 || @.cat < 2]``         |
-|              | - ``$.objects[?!@.some_field]``                  |
-|              |                                                  |
-|              | Supported operators:                             |
-|              |                                                  |
-|              | - Equality: ``==``, ``=``, ``!=``                |
-|              | - Comparison: ``>``, ``>=``, ``<``, ``<=``       |
-|              | - Regex match: ``=~``                            |
-|              | - Existence negation: ``!``                      |
-|              |                                                  |
-|              | Combine criteria with ``&&`` (and) and ``||``    |
-|              | (or). ``&&`` binds more tightly than ``||``,     |
-|              | and parentheses group.                           |
-|              |                                                  |
-|              | Properties can be compared to literal values     |
-|              | or to singular queries, such as ``@.a == $.b``.  |
-+--------------+--------------------------------------------------+
-| arithmetic   | - ``$.foo + "_" + $.bar``                        |
-| (-+*/)       | - ``$.foo * 12``                                 |
-|              | - ``$.objects[*].cow + $.objects[*].cat``        |
-+--------------+--------------------------------------------------+
-
-About arithmetic and string
----------------------------
-
-Operations are done with python operators and allows types that python
-allows, and return [] if the operation can't be done due to incompatible types.
-
-When operators are used, a jsonpath must be fully defined otherwise
-jsonpath-rw-ext can't know if the expression is a string or a jsonpath field,
-in this case it will choose string as type.
-
-Example with data:
-
-..  code-block:: json
-
-    {
-        "cow": "foo",
-        "fish": "bar"
-    }
-
-| ``cow + fish`` returns ``cowfish``
-| ``$.cow + $.fish`` returns ``foobar``
-| ``$.cow + "_" + $.fish`` returns ``foo_bar``
-| ``$.cow + "_" + fish`` returns ``foo_fish``
-
-About arithmetic and list
--------------------------
-
-Arithmetic can be used against two lists if they have the same size.
-
-Example with data:
-
-..  code-block:: json
-
-    {"objects": [
-        {"cow": 2, "cat": 3},
-        {"cow": 4, "cat": 6}
-    ]}
-
-| ``$.objects[\*].cow + $.objects[\*].cat`` returns ``[6, 9]``
-
-Other examples
---------------
-
-Loading json data from file
-
-..  code:: python
-
-    import json
-    d = json.loads('{"foo": [{"baz": 1}, {"baz": 2}]}')
-    # or
-    with open('myfile.json') as f:
-        d = json.load(f)
-
-Contributors
-------------
-
-This package is authored and maintained by:
-
--  `Kenn Knowles <https://github.com/kennknowles>`__
--  `Tomas Aparicio <https://github.com/h2non>`__
--  `Kurt McKee <https://github.com/kurtmckee>`__
-
-with the help of patches submitted by `these contributors <https://github.com/jsonpath-ng/jsonpath-ng/graphs/contributors>`__.
-
-Copyright and License
----------------------
-
-Copyright 2013 - Kenneth Knowles
-
-Copyright 2017 - Tomas Aparicio
-
-Licensed under the Apache License, Version 2.0 (the "License"); you may
-not use this file except in compliance with the License. You may obtain
-a copy of the License at
-
-::
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 
 ..  Links
 ..  -----
+..
 ..  _RFC 9535: https://www.rfc-editor.org/info/rfc9535/
-..  _`jsonpath-rw`: https://github.com/kennknowles/python-jsonpath-rw
-..  _`jsonpath-rw-ext`: https://pypi.python.org/pypi/jsonpath-rw-ext/
+..  _documentation: https://jsonpath-ng.readthedocs.io/en/latest/

@@ -151,6 +151,7 @@ strict = true
 testpaths = [
     "tests",
     "docs",
+    "README.rst",
 ]
 addopts = [
     "--color=yes",
