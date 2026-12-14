@@ -1,4 +1,0 @@
-Fixed
------
-
-*   Preserve arithmetic grouping when serializing filter query targets.
