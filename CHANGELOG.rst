@@ -10,6 +10,38 @@ CHANGELOG
 
 ..  scriv-insert-here
 
+.. _changelog-1.18.0:
+
+1.18.0 - 2026-12-14
+===================
+
+Fixed
+-----
+
+*   Preserve arithmetic grouping when serializing filter query targets.
+*   Preserve grouped right operands when serializing ``where`` and ``wherenot`` queries.
+
+Deprecated
+----------
+
+*   Fix the ``stacklevel`` of a ``debug`` parameter deprecation warning.
+
+Documentation
+-------------
+
+*   Add a ``CITATION.cff`` file.
+*   Reorganize the documentation into tutorials, how-to guides, reference, and explanation.
+*   Add a guide to preparing for jsonpath-ng v2.0, and pages about security,
+    the supported syntax, the extended parser, and RFC 9535.
+*   Shorten the README and link to the documentation.
+
+Project administration
+----------------------
+
+*   Extend the EditorConfig rules to include more files.
+*   Migrate the build system to Hatchling for reproducible builds.
+*   Build releases in CI with hash-locked dependencies.
+
 .. _changelog-1.17.0:
 
 1.17.0 - 2026-11-30
