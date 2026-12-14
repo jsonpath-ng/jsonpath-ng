@@ -135,6 +135,13 @@ Have a test run or load that file,
 so that a change to the library that breaks the example also breaks the test suite.
 
 
+The README example
+------------------
+
+The interactive example in ``README.rst`` must stay identical
+to the first examples in the :doc:`/tutorials/getting-started` tutorial.
+
+
 Building, testing, and linting
 ==============================
 
