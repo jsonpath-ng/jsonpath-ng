@@ -419,6 +419,25 @@ def test_get_v2_deprecation_warning():
 
 
 @pytest.mark.parametrize(
+    "trigger",
+    [
+        pytest.param(lambda: JsonPathLexer(debug=False), id="lexer"),
+        pytest.param(lambda: parser.ExtendedJsonPathLexer(debug=False), id="ext-lexer"),
+        pytest.param(lambda: JsonPathParser(debug=False), id="parser"),
+        pytest.param(
+            lambda: parser.ExtendedJsonPathParser(debug=False), id="ext-parser"
+        ),
+        pytest.param(lambda: jsonpath_ng.ext.parse("$.a", debug=False), id="ext-parse"),
+    ],
+)
+def test_debug_deprecation_is_attributed_to_the_caller(trigger):
+    with pytest.warns(DeprecationWarning) as record:
+        trigger()
+
+    assert record[0].filename == __file__
+
+
+@pytest.mark.parametrize(
     "dep_id, trigger",
     [
         pytest.param("V2DEP01", lambda: jsonpath_ng.parse("a | b"), id="pipe"),

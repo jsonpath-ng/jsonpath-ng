@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 import sys
 import typing
-import warnings
 
 import jsonpath_ng._ply.yacc
 
@@ -11,7 +10,6 @@ import jsonpath_ng._ply.yacc
 # Import it explicitly so that it's included in bundles.
 import jsonpath_ng._ply_tables.parser_table  # noqa: F401
 from jsonpath_ng._deprecations import _warn_about_deprecated_syntax
-from jsonpath_ng._deprecations import get_v2_deprecation_warning
 from jsonpath_ng.exceptions import JsonPathParserError
 from jsonpath_ng.jsonpath import Child
 from jsonpath_ng.jsonpath import Descendants
@@ -55,11 +53,13 @@ class JsonPathParser:
         self, debug: bool | None = None, lexer_class: type[JsonPathLexer] | None = None
     ) -> None:
         if debug is not None:
-            warning = get_v2_deprecation_warning(
+            # Subclasses reach this code through `super().__init__()`,
+            # so a fixed `stacklevel` would blame jsonpath-ng's own code.
+            # Blame the first caller outside of jsonpath-ng instead.
+            _warn_about_deprecated_syntax(
                 "V2DEP09",
                 "The `debug` parameter is deprecated. It no longer has any effect.",
             )
-            warnings.warn(warning, stacklevel=2)
 
         self.lexer_class = (
             lexer_class or JsonPathLexer

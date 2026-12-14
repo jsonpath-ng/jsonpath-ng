@@ -28,7 +28,7 @@ def _deprecated_class_warning(name: str) -> DeprecationWarning:
 
 
 def _warn_about_deprecated_syntax(dep_id: str, message: str) -> None:
-    """Warn about syntax that is deprecated, from inside a parser production.
+    """Warn about deprecated syntax or parameters, from inside the parser.
 
     The parser's productions run deep inside of PLY,
     so a fixed `stacklevel` would attribute the warning to jsonpath-ng's internals.
