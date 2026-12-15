@@ -299,6 +299,17 @@ test_cases = (
     pytest.param("foo * 3", {"foo": "f"}, ["foofoofoo"], id="arithmetic_mul5"),
     pytest.param("($.foo * 10 * $.foo) + 2", {"foo": 4}, [162], id="arithmetic_mul6"),
     pytest.param("$.foo * 10 * $.foo + 2", {"foo": 4}, [240], id="arithmetic_mul7"),
+    pytest.param("$.A / 80", {"A": 160}, [2.0], id="arithmetic_div_issue_17"),
+    pytest.param("$.foo / 10", {"foo": 40}, [4.0], id="arithmetic_div1"),
+    pytest.param("$.foo/10", {"foo": 40}, [4.0], id="arithmetic_div2"),
+    pytest.param("10 / $.foo", {"foo": 4}, [2.5], id="arithmetic_div3"),
+    pytest.param("$.foo / $.bar", {"foo": 40, "bar": 8}, [5.0], id="arithmetic_div4"),
+    pytest.param(
+        "$.objects[*].cow / 2",
+        {"objects": [{"cow": 2}, {"cow": 4}]},
+        [1.0, 2.0],
+        id="arithmetic_div_list1",
+    ),
     pytest.param(
         "foo + bar", {"foo": "name", "bar": "node"}, ["foobar"], id="arithmetic_str0"
     ),

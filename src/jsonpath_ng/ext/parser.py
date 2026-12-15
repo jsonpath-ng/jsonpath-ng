@@ -86,8 +86,8 @@ class ExtendedJsonPathLexer(lexer.JsonPathLexer):
 
     def t_SORT_DIRECTION(self, t: _RuleToken) -> _RuleToken:
         r",?\s*(/|\\)"
-        t.value = typing.cast(str, t.value)[-1]
-        return t
+        # A slash that does not start a sort is division; see the helper.
+        return _sort_direction_token(t)
 
     def t_ID(self, t: _RuleToken) -> _RuleToken:
         r"@?[a-zA-Z_][a-zA-Z0-9_@\-]*"
@@ -358,6 +358,30 @@ class ExtendedJsonPathParser(parser.JsonPathParser):
             ("nonassoc", "ID"),
         ]
     )
+
+
+def _sort_direction_token(t: _RuleToken) -> _RuleToken:
+    """Return a lexed ``/`` or ``\\`` as a sort direction or as division.
+
+    A slash only starts a sort at the start of a bracketed sort list,
+    where the previous significant character is ``[``, or when it carries
+    the comma that separates it from the previous sort. Everywhere else
+    it is the division operator, which the parser expects as a literal,
+    so hand the slash back as one and let lexing resume right after it.
+    This lives outside the lexer class because the tracked PLY tables
+    embed the line numbers of the token and grammar functions.
+    """
+    value = typing.cast(str, t.value)
+    if value[-1] == "/" and not value.startswith(","):
+        lexdata = t.lexer.lexdata or ""
+        previous = lexdata[: t.lexpos].rstrip(" \t")
+        if not previous.endswith("["):
+            t.type = "/"
+            t.value = "/"
+            t.lexer.lexpos = t.lexpos + value.index("/") + 1
+            return t
+    t.value = value[-1]
+    return t
 
 
 def parse(path: str, debug: bool | None = None) -> JSONPath:
