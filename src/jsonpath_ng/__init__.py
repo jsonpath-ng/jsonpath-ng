@@ -4,7 +4,7 @@ from ._deprecations import _DEPRECATED_CLASS_NAMES
 from ._deprecations import _deprecated_class_warning
 from ._deprecations import get_v2_deprecation_warning
 from .jsonpath import *  # noqa
-from .parser import parse  # noqa
+from .parser import parse as parse
 
 
 def __getattr__(name: str) -> object:

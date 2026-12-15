@@ -10,4 +10,4 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
-from .parser import parse  # noqa
+from .parser import parse as parse
