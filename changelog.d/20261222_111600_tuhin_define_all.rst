@@ -1,0 +1,5 @@
+Added
+-----
+
+*   Define ``__all__`` in ``jsonpath_ng`` so type checkers treat the documented
+    imports, such as ``from jsonpath_ng import parse``, as public. (#352)

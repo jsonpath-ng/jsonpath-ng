@@ -6,6 +6,24 @@ from ._deprecations import get_v2_deprecation_warning
 from .jsonpath import *  # noqa
 from .parser import parse  # noqa
 
+__all__ = [
+    "AutoIdForDatum",
+    "Child",
+    "DatumInContext",
+    "Descendants",
+    "Fields",
+    "Index",
+    "JSONPath",
+    "Parent",
+    "Root",
+    "Slice",
+    "This",
+    "Where",
+    "WhereNot",
+    "Wildcard",
+    "parse",
+]
+
 
 def __getattr__(name: str) -> object:
     if name in _DEPRECATED_CLASS_NAMES:
