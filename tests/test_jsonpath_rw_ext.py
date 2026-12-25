@@ -946,6 +946,9 @@ def test_invalid_hyphenation_in_key():
         pytest.param("$.x[/a]", {"x": {"a": 1}}, id="expressions-dict-under-child"),
         pytest.param("$.x.`sorted`.y", {"x": 5}, id="plain-int-then-child"),
         pytest.param("$.x[/a].a", {"x": {"a": 1}}, id="expressions-dict-then-child"),
+        pytest.param("$.`sorted`", [1, "a"], id="plain-unorderable-list"),
+        pytest.param("$[/a]", [{"a": 1}, {"a": None}], id="expressions-null-value"),
+        pytest.param("$[/a]", [{"a": 1}, {"a": "b"}], id="expressions-mixed-types"),
     ),
 )
 def test_sorted_selects_nothing_from_incompatible_values(path, data):

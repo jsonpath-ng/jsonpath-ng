@@ -57,7 +57,8 @@ class SortedThis(This):
 
         Like every selector applied to an incompatible value,
         this selects nothing from scalars,
-        and from objects when sort expressions are used.
+        from objects when sort expressions are used,
+        and from arrays whose values or sort fields can't be ordered.
         """
 
         datum = DatumInContext.wrap(datum)
@@ -67,9 +68,13 @@ class SortedThis(This):
 
         if isinstance(datum.value, dict) or isinstance(datum.value, list):
             key = functools.cmp_to_key(self._compare) if self.expressions else None
-            return [
-                DatumInContext.wrap([value for value in sorted(datum.value, key=key)])
-            ]
+            try:
+                values = sorted(datum.value, key=key)
+            except TypeError:
+                # The values (or the sort fields) can't be ordered,
+                # such as a number and a string, or a number and null.
+                return []
+            return [DatumInContext.wrap(values)]
         return []
 
     def __eq__(self, other: t.Any) -> bool:
