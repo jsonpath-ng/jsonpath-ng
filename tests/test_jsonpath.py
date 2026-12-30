@@ -660,3 +660,24 @@ def test_where_simple_right_roundtrip(parse, operator):
     query = parse(f"a {operator} b")
     assert str(query) == f"a {operator} b"
     assert parse(str(query)) == query
+
+
+@pytest.mark.parametrize("parse", [base_parse, ext_parse], ids=["base", "ext"])
+def test_where_filter_removes_matches(parse):
+    data = {"foo": {"bar": 1}, "qux": {"baz": 2}}
+    parse("foo where bar").filter(lambda value: True, data)
+    assert data == {"qux": {"baz": 2}}
+
+
+@pytest.mark.parametrize("parse", [base_parse, ext_parse], ids=["base", "ext"])
+def test_wherenot_filter_removes_matches(parse):
+    data = {"foo": {"baz": 1}, "qux": {"bar": 2}}
+    parse("foo wherenot bar").filter(lambda value: True, data)
+    assert data == {"qux": {"bar": 2}}
+
+
+@pytest.mark.parametrize("parse", [base_parse, ext_parse], ids=["base", "ext"])
+def test_where_filter_respects_predicate_and_list_indices(parse):
+    data = {"a": [{"bar": 1}, {"bar": 2}, {"baz": 3}]}
+    parse("$.a[*] where bar").filter(lambda value: value["bar"] > 0, data)
+    assert data == {"a": [{"baz": 3}]}
