@@ -216,3 +216,11 @@ def test_filter_in_compound_queries(parse, expression, data, expected):
     data = copy.deepcopy(data)
     assert parse(expression).filter(lambda value: True, data) is data
     assert data == expected
+
+
+def test_equal_indices_hash_equally_regardless_of_order():
+    # __eq__ compares sorted indices, so the hash must use the same form.
+    assert Index(2, 1) == Index(1, 2)
+    assert hash(Index(2, 1)) == hash(Index(1, 2))
+    assert {Index(2, 1): "value"}[Index(1, 2)] == "value"
+    assert len({Index(2, 1), Index(1, 2)}) == 1
