@@ -1176,7 +1176,10 @@ class Index(JSONPath):
             value += [{} for __ in range(pad)]
 
     def __hash__(self) -> int:
-        return hash(self.indices)
+        # __eq__ compares the sorted indices, so hash the same canonical form;
+        # otherwise equal objects (e.g. Index(2, 1) and Index(1, 2)) could
+        # hash differently and fail dict/set lookups.
+        return hash(tuple(sorted(self.indices)))
 
 
 class Slice(JSONPath):
