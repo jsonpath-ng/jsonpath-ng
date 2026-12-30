@@ -553,8 +553,14 @@ class Where(JSONPath):
         return data
 
     def filter(self, fn: FilterFunction, data: typing.Any) -> typing.Any:
-        for datum in self.find(data):
-            datum.path.filter(fn, datum.value)
+        # Evaluate fn for every match before removing anything, then
+        # remove in reverse order so that removing a list element does
+        # not shift the indices of matches that are still to be removed.
+        # datum.full_path is relative to the root, so it must be
+        # applied to data, not to the matched value itself.
+        datums = [datum for datum in self.find(data) if fn(datum.value)]
+        for datum in reversed(datums):
+            datum.full_path.filter(lambda _: True, data)
         return data
 
     def __str__(self) -> str:
