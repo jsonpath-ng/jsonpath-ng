@@ -11,6 +11,29 @@ from jsonpath_ng._deprecations import _deprecated_class_warning
 from jsonpath_ng._deprecations import get_v2_deprecation_warning
 from jsonpath_ng.exceptions import JSONPathError
 
+__all__ = (
+    "AutoIdForDatum",
+    "Child",
+    "Container",
+    "DatumInContext",
+    "Descendants",
+    "Fields",
+    "FilterFunction",
+    "Index",
+    "JSONPath",
+    "JSONPathError",
+    "LIST_KEY",
+    "NOT_SET",
+    "Parent",
+    "Root",
+    "Slice",
+    "This",
+    "Where",
+    "WhereNot",
+    "Wildcard",
+    "auto_id_field",
+)
+
 # Get logger name
 logger = logging.getLogger(__name__)
 
